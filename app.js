@@ -6585,6 +6585,13 @@
     if (isMobileStickerDragging) ev.preventDefault();
   }, { passive: false });
 
+  document.addEventListener('selectstart', function (ev) {
+    if (!isMobileDeckViewport()) return;
+    var t = ev.target;
+    if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return;
+    ev.preventDefault();
+  });
+
   function renderDeckStickerPile() {
     if (!elDeckStickerPile) return;
     elDeckStickerPile.innerHTML = DECK_STICKERS.map(function (s, idx) {

@@ -9186,6 +9186,30 @@ body.is-symmetric-deck-bar .deck-sticker-pile:hover .deck-sticker-item:hover {
    Mobile Layout (<= 768px)
    ========================================================= */
 @media (max-width: 768px) {
+  html,
+  body,
+  body * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  input *,
+  textarea *,
+  [contenteditable="true"] * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   .hint-desktop {
     display: none;
   }
