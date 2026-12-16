@@ -34,6 +34,8 @@
   var Engine = window.TaskEngine;
   var Progression = window.PoketaskProgression;
   var isApplyingCloudSnapshot = false;
+  var isDemoPreviewMode = false;
+  var preDemoLocalSnapshot = null;
 
   var state = {
     tasks: [],
@@ -449,6 +451,10 @@
   }
 
   function createStarterDecks() {
+    var preset = window.CUECARDS_DEMO_PRESET;
+    if (preset && Array.isArray(preset.decks) && preset.decks.length > 0) {
+      return JSON.parse(JSON.stringify(preset.decks));
+    }
     return [
       { id: 'deck-inbox', name: 'Tagesgeschäft', color: '#282727', folderPath: '', imageData: null, imageFit: 'cover', imageZoom: 1, imageOffsetX: 0, imageOffsetY: 0 },
       { id: 'deck-web', name: 'Website & Digital', color: '#CD1719', folderPath: '', imageData: null, imageFit: 'cover', imageZoom: 1, imageOffsetX: 0, imageOffsetY: 0 },
@@ -550,12 +556,14 @@
   }
 
   function saveDecks() {
-    try {
-      localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(state.decks));
-      localStorage.setItem(ACTIVE_DECK_KEY, state.activeDeckId || 'all');
-    } catch (e) {}
+    if (!isDemoPreviewMode) {
+      try {
+        localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(state.decks));
+        localStorage.setItem(ACTIVE_DECK_KEY, state.activeDeckId || 'all');
+      } catch (e) {}
+    }
     scheduleHistoryCommit();
-    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+    if (!isDemoPreviewMode && !isApplyingCloudSnapshot && window.BreuerCloud) {
       window.BreuerCloud.schedulePush();
     }
   }
@@ -631,6 +639,16 @@
   }
 
   function createStarterDeck() {
+    var preset = window.CUECARDS_DEMO_PRESET;
+    if (preset && Array.isArray(preset.tasks) && preset.tasks.length > 0) {
+      return JSON.parse(JSON.stringify(preset.tasks)).map(function (t) {
+        if (t && t.element === 'kampagne') t.element = 'grafik';
+        migrateTaskRarity(t);
+        if (t && t.deckId && !getDeckById(t.deckId)) t.deckId = '';
+        if (t && !t.deckId) t.deckId = '';
+        return t;
+      });
+    }
     var samples = [
       { title: 'Vektorgrafik für Icon erstellen', note: 'SVG Export', override: '1' },
       { title: 'Flyer Design Mockup erstellen', note: 'Reverse Holo', override: '2' },
@@ -730,19 +748,24 @@
       // Fallback
     }
     state.tasks = createStarterDeck();
+    if (window.CUECARDS_DEMO_PRESET && Array.isArray(window.CUECARDS_DEMO_PRESET.gridOrder)) {
+      state.gridOrder = window.CUECARDS_DEMO_PRESET.gridOrder.slice();
+    }
     saveState();
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
-      localStorage.setItem(STAGED_DISCARD_KEY, JSON.stringify(state.stagedDiscardIds || []));
-      localStorage.setItem(GRID_ORDER_KEY, JSON.stringify(state.gridOrder || []));
-    } catch (e) {
-      // Storage voll ignorieren
+    if (!isDemoPreviewMode) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+        localStorage.setItem(STAGED_DISCARD_KEY, JSON.stringify(state.stagedDiscardIds || []));
+        localStorage.setItem(GRID_ORDER_KEY, JSON.stringify(state.gridOrder || []));
+      } catch (e) {
+        // Storage voll ignorieren
+      }
     }
     scheduleHistoryCommit();
-    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+    if (!isDemoPreviewMode && !isApplyingCloudSnapshot && window.BreuerCloud) {
       window.BreuerCloud.schedulePush();
     }
   }
@@ -3423,28 +3446,67 @@
     syncRarityFilterUI();
   }
 
-  elResetBtn.addEventListener('click', function () {
-    state.tasks = createStarterDeck();
-    state.account = Progression.createDefaultAccount();
-    state.account.hydration = 20;
-    state.account.lastHydrationTs = Date.now();
-    Progression.saveAccount(state.account);
+  function syncDemoModeButtonUi() {
+    if (!elResetBtn) return;
+    elResetBtn.textContent = isDemoPreviewMode ? '✕ Beispiel-Deck beenden' : '↺ Beispiel-Deck';
+    elResetBtn.setAttribute('aria-pressed', String(isDemoPreviewMode));
+    elResetBtn.classList.toggle('is-active', isDemoPreviewMode);
+  }
 
-    state.filterStatus = 'open';
-    state.filterElement = 'all';
-    state.filterRarity = 'all';
-    syncRarityFilterUI();
-    syncTabButtons();
-    document.querySelectorAll('#element-filters .filter-pill').forEach(function (p) {
-      p.classList.toggle('is-active', p.getAttribute('data-element') === 'all');
-    });
-    hideEnergyCardPop(true);
-    saveState();
-    populateDeckSelects();
-    renderGrid();
-    updateHydrationUi();
-    if (isBagOpen()) renderItemsModal();
-    showToast('↺ Alles zurückgesetzt (Deck, Account, Booster & Wasser)!', false);
+  elResetBtn.addEventListener('click', function () {
+    if (!isDemoPreviewMode) {
+      preDemoLocalSnapshot = JSON.parse(JSON.stringify(getCloudSnapshot()));
+      isDemoPreviewMode = true;
+      state.decks = createStarterDecks();
+      state.activeDeckId = 'all';
+      state.stagedDiscardIds = [];
+      state.gridOrder = (window.CUECARDS_DEMO_PRESET && Array.isArray(window.CUECARDS_DEMO_PRESET.gridOrder))
+        ? window.CUECARDS_DEMO_PRESET.gridOrder.slice()
+        : [];
+      state.tasks = createStarterDeck();
+      state.account = Progression.createDefaultAccount();
+      state.account.hydration = 20;
+      state.account.lastHydrationTs = Date.now();
+
+      state.filterStatus = 'open';
+      state.filterElement = 'all';
+      state.filterRarity = 'all';
+      syncRarityFilterUI();
+      syncTabButtons();
+      document.querySelectorAll('#element-filters .filter-pill').forEach(function (p) {
+        p.classList.toggle('is-active', p.getAttribute('data-element') === 'all');
+      });
+      hideEnergyCardPop(true);
+      syncDemoModeButtonUi();
+      populateDeckSelects();
+      renderProjectDeckBar();
+      renderGrid();
+      updateHeaderStats();
+      updateHydrationUi();
+      if (isBagOpen()) renderItemsModal();
+      showToast('↺ Beispiel-Deck aktiv (Sync pausiert · Erneut klicken zum Beenden)', false);
+      return;
+    }
+
+    isDemoPreviewMode = false;
+    syncDemoModeButtonUi();
+    var fallbackSnap = preDemoLocalSnapshot;
+    preDemoLocalSnapshot = null;
+
+    var cloudSt = window.BreuerCloud ? window.BreuerCloud.getStatus() : null;
+    if (cloudSt && cloudSt.isLoggedIn && window.BreuerCloud) {
+      window.BreuerCloud.pullFromCloud().then(function (ok) {
+        if (ok) {
+          showToast('✓ Gesyncter Cloud-Stand wiederhergestellt!', false);
+        } else if (fallbackSnap) {
+          applyCloudSnapshot(fallbackSnap);
+          showToast('✓ Vorheriger Stand wiederhergestellt!', false);
+        }
+      });
+    } else if (fallbackSnap) {
+      applyCloudSnapshot(fallbackSnap);
+      showToast('✓ Vorheriger lokaler Stand wiederhergestellt!', false);
+    }
   });
 
   // Inspektor Events
@@ -5735,6 +5797,9 @@
       elDeckLayoutModeBtn.textContent = isSym ? '📐 Deck-Leiste: Symmetrisch' : '📐 Deck-Leiste: Standard';
       elDeckLayoutModeBtn.setAttribute('aria-pressed', String(isSym));
     }
+    if (typeof applyDesktopStickerFanLayout === 'function') {
+      applyDesktopStickerFanLayout();
+    }
   }
 
   function openItemsModal() {
@@ -6622,6 +6687,144 @@
     ev.preventDefault();
   });
 
+  var desktopStickerScrollPos = 0;
+  var desktopStickerTargetPos = 0;
+  var desktopStickerScrollRaf = null;
+  var desktopStickerHovered = false;
+  var desktopStickerWheelX = 0;
+  var desktopStickerWheelY = 0;
+  var desktopStickerListenersBound = false;
+  var desktopStickerCueShownThisSession = false;
+  var desktopStickerCueTimer = null;
+
+  function hideDesktopStickerScrollCue() {
+    if (desktopStickerCueTimer) {
+      clearTimeout(desktopStickerCueTimer);
+      desktopStickerCueTimer = null;
+    }
+    if (elDeckStickerPile && elDeckStickerPile.parentElement) {
+      elDeckStickerPile.parentElement.classList.remove('is-scroll-cue-visible');
+    }
+  }
+
+  function applyDesktopStickerFanLayout() {
+    if (!elDeckStickerPile) return;
+    var items = elDeckStickerPile.querySelectorAll('.deck-sticker-item');
+    var n = items.length;
+    if (!n) return;
+    var isSym = document.body.classList.contains('is-symmetric-deck-bar');
+    if (!isSym) {
+      items.forEach(function (el) {
+        el.style.removeProperty('--tx');
+        el.style.removeProperty('--ty');
+        el.style.removeProperty('--rot');
+        el.style.removeProperty('--sc');
+        el.style.removeProperty('--op');
+        el.style.removeProperty('z-index');
+        el.style.removeProperty('pointer-events');
+      });
+      return;
+    }
+    var half = n / 2;
+    var maxNorm = Math.max(1, half - 0.5);
+    items.forEach(function (el, i) {
+      var shifted = (((i + 0.5 - desktopStickerScrollPos) % n) + n) % n;
+      var u = shifted - half;
+      var norm = u / maxNorm;
+      var edgeFade = Math.max(0, Math.min(1, (half - Math.abs(u)) / 0.45));
+      var op = edgeFade * edgeFade * (3 - 2 * edgeFade);
+      var tx, ty, rot, sc;
+      if (desktopStickerHovered) {
+        tx = 96 - 80 * (norm * norm);
+        ty = u * 56;
+        rot = u * 9.6;
+        sc = 0.99 - 0.05 * (norm * norm) - (1 - op) * 0.12;
+      } else {
+        tx = -11 - 14 * (norm * norm);
+        ty = u * 25.6;
+        rot = u * 5;
+        sc = 0.87 - 0.03 * (norm * norm) - (1 - op) * 0.1;
+      }
+      el.style.setProperty('--tx', tx.toFixed(1) + 'px');
+      el.style.setProperty('--ty', ty.toFixed(1) + 'px');
+      el.style.setProperty('--rot', rot.toFixed(1) + 'deg');
+      el.style.setProperty('--sc', sc.toFixed(3));
+      el.style.setProperty('--op', op.toFixed(3));
+      el.style.zIndex = String(Math.round(12 - Math.abs(u) * 2));
+      el.style.pointerEvents = op < 0.25 ? 'none' : '';
+    });
+  }
+
+  function stepDesktopStickerScroll() {
+    desktopStickerScrollRaf = null;
+    if (!elDeckStickerPile) return;
+    var diff = desktopStickerTargetPos - desktopStickerScrollPos;
+    if (Math.abs(diff) <= 0.002) {
+      desktopStickerScrollPos = desktopStickerTargetPos;
+      applyDesktopStickerFanLayout();
+      elDeckStickerPile.classList.remove('is-wheel-scrolling');
+      if (desktopStickerHovered) {
+        var settledHit = document.elementFromPoint(desktopStickerWheelX, desktopStickerWheelY);
+        var settledItem = settledHit && settledHit.closest ? settledHit.closest('.deck-sticker-item') : null;
+        if (settledItem && elDeckStickerPile.contains(settledItem)) {
+          showDeckStickerInfo(settledItem.getAttribute('data-sticker-id'));
+        }
+      }
+      return;
+    }
+    desktopStickerScrollPos += diff * 0.22;
+    applyDesktopStickerFanLayout();
+    if (desktopStickerHovered) {
+      var hit = document.elementFromPoint(desktopStickerWheelX, desktopStickerWheelY);
+      var hitItem = hit && hit.closest ? hit.closest('.deck-sticker-item') : null;
+      if (hitItem && elDeckStickerPile.contains(hitItem)) {
+        showDeckStickerInfo(hitItem.getAttribute('data-sticker-id'));
+      }
+    }
+    desktopStickerScrollRaf = requestAnimationFrame(stepDesktopStickerScroll);
+  }
+
+  function attachDesktopStickerWheelListeners() {
+    if (!elDeckStickerPile || desktopStickerListenersBound) return;
+    desktopStickerListenersBound = true;
+    elDeckStickerPile.addEventListener('mouseenter', function () {
+      desktopStickerHovered = true;
+      elDeckStickerPile.classList.remove('is-wheel-scrolling');
+      if (elDeckStickerPile.parentElement) elDeckStickerPile.parentElement.classList.add('is-fan-hovered');
+      if (!desktopStickerCueShownThisSession && !isMobileDeckViewport() && document.body.classList.contains('is-symmetric-deck-bar')) {
+        desktopStickerCueShownThisSession = true;
+        if (elDeckStickerPile.parentElement) {
+          elDeckStickerPile.parentElement.classList.add('is-scroll-cue-visible');
+        }
+        if (desktopStickerCueTimer) clearTimeout(desktopStickerCueTimer);
+        desktopStickerCueTimer = setTimeout(hideDesktopStickerScrollCue, 3600);
+      }
+      applyDesktopStickerFanLayout();
+    });
+    elDeckStickerPile.addEventListener('mouseleave', function () {
+      desktopStickerHovered = false;
+      elDeckStickerPile.classList.remove('is-wheel-scrolling');
+      if (elDeckStickerPile.parentElement) elDeckStickerPile.parentElement.classList.remove('is-fan-hovered');
+      hideDesktopStickerScrollCue();
+      applyDesktopStickerFanLayout();
+      hideDeckStickerInfo();
+    });
+    elDeckStickerPile.addEventListener('wheel', function (e) {
+      if (isMobileDeckViewport() || !document.body.classList.contains('is-symmetric-deck-bar')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      hideDesktopStickerScrollCue();
+      desktopStickerWheelX = e.clientX;
+      desktopStickerWheelY = e.clientY;
+      elDeckStickerPile.classList.add('is-wheel-scrolling');
+      var delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      desktopStickerTargetPos += Math.max(-1.4, Math.min(1.4, delta / 110));
+      if (!desktopStickerScrollRaf) {
+        desktopStickerScrollRaf = requestAnimationFrame(stepDesktopStickerScroll);
+      }
+    }, { passive: false });
+  }
+
   function renderDeckStickerPile() {
     if (!elDeckStickerPile) return;
     elDeckStickerPile.innerHTML = DECK_STICKERS.map(function (s, idx) {
@@ -6645,6 +6848,8 @@
       });
       item.addEventListener('mouseleave', hideDeckStickerInfo);
     });
+    attachDesktopStickerWheelListeners();
+    applyDesktopStickerFanLayout();
     renderMobileStickerStrip();
   }
 
@@ -8799,7 +9004,7 @@
   }
 
   window.addEventListener('breuer:progression-changed', function () {
-    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+    if (!isDemoPreviewMode && !isApplyingCloudSnapshot && window.BreuerCloud) {
       window.BreuerCloud.schedulePush();
     }
   });

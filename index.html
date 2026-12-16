@@ -193,6 +193,16 @@
             <div class="deck-carousel-dots" id="deck-carousel-dots" role="tablist" aria-label="Deck-Seiten"></div>
           </div>
           <div class="deck-sticker-dock" id="deck-sticker-dock" aria-label="Deck-Sticker">
+            <span class="deck-sticker-scroll-cue" aria-hidden="true">
+              <svg width="24" height="76" viewBox="0 0 28 86" fill="none">
+                <!-- Oberer Pfeil (Mitte -> nach oben) -->
+                <path class="cue-shaft" pathLength="100" d="M 19 38 Q 20 23 8 10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+                <path class="cue-head" d="M 6.5 18 L 7.5 9.5 L 16 10.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- Unterer Pfeil (Mitte -> nach unten) -->
+                <path class="cue-shaft" pathLength="100" d="M 19 48 Q 20 63 8 76" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+                <path class="cue-head" d="M 6.5 68 L 7.5 76.5 L 16 75.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
             <div class="deck-sticker-pile" id="deck-sticker-pile"></div>
           </div>
         </div>
@@ -1221,6 +1231,7 @@
   <script src="excel-import.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud-sync.js"></script>
+  <script src="demo-preset.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
