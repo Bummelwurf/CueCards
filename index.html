@@ -142,10 +142,8 @@
             <button type="button" class="btn-reset-demo" id="btn-reset-demo" title="Startkarten wiederherstellen">
               ↺ Beispiel-Deck
             </button>
-            <button type="button" class="btn-reset-demo" id="btn-bag-variant" title="Beutel-Icon-Version wechseln (V1 / V2 / V3)">V1</button>
-            <button type="button" class="btn-reset-demo" id="btn-bag-toggle" aria-pressed="true" title="Rucksack ein- oder ausblenden">🎒 Rucksack: An</button>
             <button type="button" class="btn-reset-demo" id="btn-card-color-mode" aria-pressed="false" title="Karten-Verlauf zwischen SKB-Rot und Kategorie-Farbe umschalten">🎨 Kartenfarbe: SKB-Rot</button>
-            <button type="button" class="btn-reset-demo" id="btn-deck-layout-mode" aria-pressed="false" title="Symmetrisches Deck-Leisten-Layout mit Stickern rechts testen">📐 Deck-Leiste: Standard</button>
+            <button type="button" class="btn-reset-demo" id="btn-deck-layout-mode" aria-pressed="true" title="Symmetrisches Deck-Leisten-Layout mit Stickern rechts testen">📐 Deck-Leiste: Symmetrisch</button>
             <button type="button" class="btn-reset-demo" id="btn-excel-import" title="Karten aus Excel (.xlsx), CSV oder Trello (.json) importieren">📥 Excel / JSON importieren</button>
             <input type="file" id="excel-import-file" accept=".xlsx,.csv,.tsv,.json" hidden />
             <div class="dev-menu-divider" aria-hidden="true"></div>
@@ -445,14 +443,6 @@
       </div>
     </div>
   </nav>
-
-  <!-- Rechter Beutel-Icon-Button -->
-  <div class="bag-edge-dock" id="bag-edge-dock">
-    <button type="button" class="bag-edge-btn" id="btn-bag-edge" aria-label="Beutel öffnen oder schließen" title="Beutel öffnen / schließen">
-      <img class="bag-edge-img" id="bag-edge-img" src="assets/bag/closed-1.png" alt="Beutel" />
-      <span class="bag-edge-dot" id="bag-edge-dot" hidden></span>
-    </button>
-  </div>
 
   <!-- Task-Forge / Kartenschmiede Modal -->
   <div id="forge-section" class="forge-section forge-modal" hidden role="dialog" aria-modal="true" aria-label="Neue Aufgaben-Karte erstellen">

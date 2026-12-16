@@ -9786,7 +9786,7 @@ body.is-symmetric-deck-bar .deck-sticker-pile:hover .deck-sticker-item:hover {
   /* Workspace, einzeilige Tabs & 2+1 Karten/Ablagestapel-Raster */
   .deck-workspace {
     margin-top: 0;
-    margin-bottom: 92px;
+    margin-bottom: 112px;
     padding: 12px 10px 18px;
     border-radius: 10px;
   }
@@ -9978,7 +9978,7 @@ body.is-symmetric-deck-bar .deck-sticker-pile:hover .deck-sticker-item:hover {
 
   /* Kompaktes 4-Segment Bottom Dock */
   .skb-bottom-dock {
-    bottom: 10px;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
     gap: 6px;
     max-width: calc(100vw - 12px);
   }
@@ -10115,21 +10115,6 @@ body.is-symmetric-deck-bar .deck-sticker-pile:hover .deck-sticker-item:hover {
   }
 
   .bag-edge-dock {
-    top: auto;
-    bottom: 66px;
-    right: -52px;
-    transform: none;
-  }
-
-  .bag-edge-btn {
-    width: 124px;
-    height: 64px;
-    padding: 4px 52px 4px 8px;
-    border-radius: 32px 0 0 32px;
-  }
-
-  .bag-edge-img {
-    width: 52px;
-    height: 52px;
+    display: none !important;
   }
 }
