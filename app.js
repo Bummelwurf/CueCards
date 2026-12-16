@@ -3830,7 +3830,7 @@
   // =========================================================
   var TUTORIAL_STEPS = [
     {
-      title: 'Willkommen bei PokéTask!',
+      title: 'Willkommen bei CueCards!',
       text: 'Wuff! Ich bin dein Bürohund und zeige dir in wenigen Schritten, wie du deine Aufgaben als Sammelkarten meisterst, XP sammelst und den Überblick behältst.',
       dog: 'assets/tutorial/hund-1.png',
       side: 'left',
@@ -4674,12 +4674,12 @@
           return;
         }
         if (!parsed || parsed.format !== 'poketask-backup' || !parsed.storage || typeof parsed.storage !== 'object') {
-          alert('Diese Datei ist kein gültiges PokéTask-Backup.');
+          alert('Diese Datei ist kein gültiges CueCards-Backup.');
           return;
         }
         var hasKeys = Object.keys(parsed.storage).some(function (k) { return k.indexOf('poketask_') === 0; });
         if (!hasKeys) {
-          alert('Das Backup enthält keine PokéTask-Daten.');
+          alert('Das Backup enthält keine CueCards-Daten.');
           return;
         }
         openBackupRestoreModal(file.name, parsed);
@@ -5124,11 +5124,11 @@
       try {
         parsed = JSON.parse(reader.result);
       } catch (e) {
-        setBackupStatus('Ungültige Backup-Datei (kein gültiges PokéTask-JSON).', true);
+        setBackupStatus('Ungültige Backup-Datei (kein gültiges CueCards-JSON).', true);
         return;
       }
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
-        setBackupStatus('Ungültige Backup-Datei (kein gültiges PokéTask-JSON).', true);
+        setBackupStatus('Ungültige Backup-Datei (kein gültiges CueCards-JSON).', true);
         return;
       }
       var deckCount = (Array.isArray(parsed.decks) && parsed.decks.length > 0) ? parsed.decks.length : state.decks.length;
