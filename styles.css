@@ -9231,26 +9231,149 @@ body.is-dragging-sticker .project-deck-list .deckbox-card:hover .deckbox-body {
   box-shadow: none;
 }
 
-@media (max-width: 780px) {
-  .tutorial-stage {
-    gap: 14px;
+.tutorial-tap-hint {
+  display: none;
+}
+
+@keyframes tutorialTapPulse {
+  0%, 100% {
+    opacity: 0.32;
   }
-  .tutorial-dog-img {
-    height: clamp(260px, 44vh, 350px);
-    max-width: 44vw;
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes tutorialMobileDogIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tutorialMobileTextIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 780px) {
+  .tutorial-stage,
+  .tutorial-stage.is-side-left,
+  .tutorial-stage.is-side-right {
+    left: 12px;
+    right: 12px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    pointer-events: auto;
+  }
+  .tutorial-overlay.has-mobile-bottom-target .tutorial-stage,
+  .tutorial-overlay.has-mobile-bottom-target .tutorial-stage.is-side-left,
+  .tutorial-overlay.has-mobile-bottom-target .tutorial-stage.is-side-right {
+    top: calc(74px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+  .tutorial-overlay.has-bottom-target .tutorial-bubble {
+    margin-bottom: 0;
   }
   .tutorial-bubble {
-    width: auto;
-    flex: 1;
-    max-width: calc(100vw - 165px);
-    min-height: 180px;
-    padding: 18px 20px 16px;
-    margin-bottom: 24px;
-    border-radius: 20px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 196px;
+    margin-bottom: 0;
+    padding: 18px 50% 16px 18px;
+    border-radius: 22px;
+    cursor: pointer;
+  }
+  .tutorial-stage.is-animating .tutorial-bubble {
+    animation: none;
+  }
+  .tutorial-stage.is-animating .tutorial-title,
+  .tutorial-stage.is-animating .tutorial-text {
+    animation: tutorialMobileTextIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .tutorial-bubble::after {
-    inset: 6px;
-    border-radius: 15px;
+    inset: 7px;
+    border-radius: 16px;
+  }
+  .tutorial-bubble-tail,
+  .tutorial-actions {
+    display: none;
+  }
+  .tutorial-close-btn {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: 14px;
+    z-index: 9760;
+    width: 34px;
+    height: 34px;
+    background: rgba(15, 23, 42, 0.45);
+    color: #ffffff;
+    backdrop-filter: blur(6px);
+    font-size: 0.95rem;
+  }
+  .tutorial-title {
+    font-size: 1.02rem;
+    margin-bottom: 8px;
+  }
+  .tutorial-text {
+    font-size: 0.86rem;
+    line-height: 1.42;
+    margin-bottom: 16px;
+  }
+  .tutorial-stage .tutorial-dog-wrap,
+  .tutorial-stage.is-side-left .tutorial-dog-wrap,
+  .tutorial-stage.is-side-right .tutorial-dog-wrap {
+    position: absolute;
+    right: -16px;
+    bottom: 4px;
+    z-index: 4;
+    margin: 0;
+    transform: none;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.55) 89%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.55) 89%, transparent 100%);
+  }
+  .tutorial-stage.is-animating .tutorial-dog-wrap {
+    animation: tutorialMobileDogIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tutorial-dog-img {
+    width: clamp(154px, 45vw, 196px);
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+    filter: none;
+  }
+  .tutorial-stage.is-side-left .tutorial-dog-img {
+    transform: scaleX(-1);
+  }
+  .tutorial-tap-hint {
+    display: block;
+    margin-top: 10px;
+    font-size: 0.96rem;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 2px 8px rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .tutorial-tap-hint.is-visible {
+    animation: tutorialTapPulse 2.2s ease-in-out infinite;
   }
 }
 
@@ -10252,6 +10375,7 @@ body.is-symmetric-deck-bar .deck-sticker-pile:hover .deck-sticker-item:hover {
   }
 
   body.is-dragging-card .discard-pile-dock,
+  body.is-tutorial-discard-preview .discard-pile-dock,
   .discard-pile-dock.has-cards {
     transform: translate3d(-50%, 0, 0);
     opacity: 1;

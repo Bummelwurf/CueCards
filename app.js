@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.10';
+  var APP_VERSION = '0.2.13';
   var STORAGE_KEY = 'poketask_pocket_v3';
   var DECKS_STORAGE_KEY = 'poketask_decks_v1';
   var ACTIVE_DECK_KEY = 'poketask_active_deck_v1';
@@ -253,6 +253,8 @@
   var elTutorialSpotlight = document.getElementById('tutorial-spotlight');
   var elTutorialStage = document.getElementById('tutorial-stage');
   var elTutorialDogImg = document.getElementById('tutorial-dog-img');
+  var elTutorialBubble = document.getElementById('tutorial-bubble');
+  var elTutorialTapHint = document.getElementById('tutorial-tap-hint');
   var elTutorialStepBadge = document.getElementById('tutorial-step-badge');
   var elTutorialTitle = document.getElementById('tutorial-title');
   var elTutorialText = document.getElementById('tutorial-text');
@@ -3904,6 +3906,7 @@
     {
       title: 'Willkommen bei CueCards!',
       text: 'Wuff! Ich bin dein Bürohund und zeige dir in wenigen Schritten, wie du deine Aufgaben als Sammelkarten meisterst, XP sammelst und den Überblick behältst.',
+      mobileText: 'Wuff! Ich zeige dir kurz, wie du Aufgaben als Karten meisterst und XP sammelst.',
       dog: 'assets/tutorial/hund-1.png',
       side: 'left',
       target: null
@@ -3911,6 +3914,7 @@
     {
       title: 'Projekt-Decks & Sticker',
       text: 'Oben sortierst du deine Aufgaben in Projekt-Decks. Klicke ein Deck an, um nur dessen Karten zu sehen – und klebe bei Bedarf Status-Sticker direkt auf deine Decks.',
+      mobileText: 'Oben sortierst du deine Decks. Tippe ein Deck an oder öffne rechts die Sticker-Schublade.',
       dog: 'assets/tutorial/hund-2.png',
       side: 'right',
       target: '#project-deck-bar'
@@ -3918,6 +3922,7 @@
     {
       title: 'Ansichten, Suche & Tagesfokus',
       text: 'Wechsle zwischen offenem Deck, dem „Heute“-Fokus für fällige Aufgaben samt Tages-Wasser oder dem Binder. Rechts kannst du gezielt sortieren und suchen.',
+      mobileText: 'Wechsle zwischen Deck, „Heute“ mit Tages-Wasser und Binder oder durchsuche deine Karten.',
       dog: 'assets/tutorial/hund-3.png',
       side: 'right',
       target: '.toolbar-inner'
@@ -3925,6 +3930,7 @@
     {
       title: 'Deine Aufgaben-Karten',
       text: 'Klicke eine Karte an, um Details zu öffnen, oder ziehe sie per Drag-and-Drop an eine andere Stelle oder in ein Deck. Jede erledigte Aufgabe bringt Trainer-XP!',
+      mobileText: 'Tippe eine Karte an für Details oder halte sie gedrückt, um sie frei zu verschieben.',
       dog: 'assets/tutorial/hund-1.png',
       side: 'left',
       target: '#card-grid'
@@ -3932,13 +3938,16 @@
     {
       title: 'Ablagestapel & Binder',
       text: 'Ziehe fertige Karten hierher auf den Ablagestapel und übernimm sie mit einem Klick endgültig in den Binder. Im Binder kannst du Karten ebenso wiederherstellen.',
+      mobileText: 'Halte eine Karte gedrückt: Unten erscheint der Ablagestapel zum Erledigen für den Binder.',
       dog: 'assets/tutorial/hund-2.png',
       side: 'right',
-      target: '.discard-rail'
+      target: '.discard-rail',
+      mobileTarget: '.discard-pile-dock'
     },
     {
       title: 'Schnell-Leiste & Filter',
       text: 'Unten machst du Schritte rückgängig (Strg+Z), legst über + neue Karten oder Decks an, schaltest den Bearbeitungsmodus um und filterst nach Kategorie oder Aufwand (1–6).',
+      mobileText: 'Unten machst du Schritte rückgängig, legst über + Neues an oder filterst nach Typ & Aufwand.',
       dog: 'assets/tutorial/hund-3.png',
       side: 'right',
       target: '.skb-bottom-dock'
@@ -3946,6 +3955,7 @@
     {
       title: 'Deck-Archiv',
       text: 'Über diese Lederlasche öffnest du dein Deck-Archiv als Ordner nach Monaten. Ziehe Decks zum Archivieren auf die Lasche oder ziehe sie zum Wiederherstellen wieder hoch.',
+      mobileText: 'Über die Archiv-Lasche öffnest du abgelegte Decks oder ziehst ein aktives Deck direkt hinein.',
       dog: 'assets/tutorial/hund-1.png',
       side: 'left',
       target: '#btn-archive-strap'
@@ -3953,6 +3963,7 @@
     {
       title: 'Kürzel, Import & Backup',
       text: 'Oben rechts findest du das „i“ für alle Tastenkürzel, dieses „?“ Tutorial sowie das Zahnrad für Excel-/CSV-/Trello-Importe, Kartenfarben und komplette Backups. Viel Erfolg!',
+      mobileText: 'Oben rechts findest du Kürzel, dieses „?“ Tutorial sowie Importe, Design & Backups.',
       dog: 'assets/tutorial/hund-2.png',
       side: 'right',
       target: '.header-stats'
@@ -3961,14 +3972,44 @@
 
   var tutorialStepIndex = 0;
   var tutorialAnimTimer = null;
+  var tutorialHintTimer = null;
+  var tutorialSpotlightTimers = [];
+
+  function clearTutorialSpotlightTimers() {
+    while (tutorialSpotlightTimers.length) {
+      clearTimeout(tutorialSpotlightTimers.pop());
+    }
+  }
+
+  function scheduleTutorialSpotlight(delayMs) {
+    var tid = setTimeout(function () {
+      positionTutorialSpotlight();
+    }, delayMs);
+    tutorialSpotlightTimers.push(tid);
+  }
+
+  function isMobileTutorialViewport() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 780px)').matches);
+  }
+
+  function getTutorialStepTarget(step) {
+    if (!step) return null;
+    if (isMobileTutorialViewport() && Object.prototype.hasOwnProperty.call(step, 'mobileTarget')) {
+      return step.mobileTarget;
+    }
+    return step.target;
+  }
 
   function positionTutorialSpotlight() {
     if (!elTutorialOverlay || elTutorialOverlay.hidden || !elTutorialSpotlight) return;
     var step = TUTORIAL_STEPS[tutorialStepIndex];
-    var targetEl = step && step.target ? document.querySelector(step.target) : null;
+    var mobileView = isMobileTutorialViewport();
+    var stepTarget = getTutorialStepTarget(step);
+    var isMobileBottomTarget = mobileView && (stepTarget === '.skb-bottom-dock' || stepTarget === '.discard-pile-dock');
+    var targetEl = stepTarget ? document.querySelector(stepTarget) : null;
     if (!targetEl) {
       elTutorialSpotlight.hidden = true;
-      elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target');
+      elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target', 'has-mobile-bottom-target');
       return;
     }
     var rawRect = targetEl.getBoundingClientRect();
@@ -3978,21 +4019,33 @@
       width: rawRect.width,
       height: rawRect.height
     };
-    if (step.target === '#btn-archive-strap' && targetEl.parentElement) {
+    if (stepTarget === '#btn-archive-strap' && targetEl.parentElement) {
       var clipRect = targetEl.parentElement.getBoundingClientRect();
       var visRight = Math.min(rawRect.right, clipRect.right);
       var visLeft = Math.max(rawRect.left, clipRect.left);
       rect.left = visLeft;
       rect.width = Math.max(0, visRight - visLeft);
     }
+    if (stepTarget === '.discard-pile-dock' && rect.top < window.innerHeight) {
+      rect.height = Math.max(0, Math.min(rect.height, window.innerHeight - 2 - rect.top));
+    }
     if (rect.width <= 0 || rect.height <= 0) {
       elTutorialSpotlight.hidden = true;
-      elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target');
+      elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target', 'has-mobile-bottom-target');
       return;
     }
-    var pad = (step.target === '#project-deck-bar') ? 0 : 4;
+    var pad = (stepTarget === '#project-deck-bar') ? 0 : 4;
     elTutorialOverlay.classList.add('has-spotlight');
-    elTutorialOverlay.classList.toggle('has-bottom-target', step.target === '.skb-bottom-dock');
+    elTutorialOverlay.classList.toggle('has-bottom-target', stepTarget === '.skb-bottom-dock');
+    elTutorialOverlay.classList.toggle('has-mobile-bottom-target', isMobileBottomTarget);
+
+    if (mobileView && !isMobileBottomTarget && elTutorialStage) {
+      var stageRect = elTutorialStage.getBoundingClientRect();
+      if (rect.top < stageRect.top - 24 && rect.top + rect.height > stageRect.top - 14) {
+        rect.height = Math.max(40, (stageRect.top - 14) - rect.top);
+      }
+    }
+
     elTutorialSpotlight.hidden = false;
     elTutorialSpotlight.style.top = Math.round(rect.top - pad) + 'px';
     elTutorialSpotlight.style.left = Math.round(rect.left - pad) + 'px';
@@ -4005,6 +4058,13 @@
     var total = TUTORIAL_STEPS.length;
     tutorialStepIndex = Math.max(0, Math.min(total - 1, idx));
     var step = TUTORIAL_STEPS[tutorialStepIndex];
+    var mobileView = isMobileTutorialViewport();
+    var stepTarget = getTutorialStepTarget(step);
+    var isMobileBottomTarget = mobileView && (stepTarget === '.skb-bottom-dock' || stepTarget === '.discard-pile-dock');
+
+    clearTutorialSpotlightTimers();
+    document.body.classList.toggle('is-tutorial-discard-preview', mobileView && stepTarget === '.discard-pile-dock');
+    elTutorialOverlay.classList.toggle('has-mobile-bottom-target', isMobileBottomTarget);
 
     if (elTutorialDogImg) {
       elTutorialDogImg.src = step.dog;
@@ -4021,14 +4081,24 @@
       }, 420);
     }
 
+    if (elTutorialTapHint) {
+      elTutorialTapHint.classList.remove('is-visible');
+      clearTimeout(tutorialHintTimer);
+      tutorialHintTimer = setTimeout(function () {
+        if (elTutorialTapHint && elTutorialOverlay && !elTutorialOverlay.hidden) {
+          elTutorialTapHint.classList.add('is-visible');
+        }
+      }, 520);
+    }
+
     if (elTutorialStepBadge) {
-      elTutorialStepBadge.textContent = (tutorialStepIndex + 1) + '/' + total;
+      elTutorialStepBadge.textContent = (tutorialStepIndex + 1) + ' / ' + total;
     }
     if (elTutorialTitle) {
       elTutorialTitle.textContent = step.title;
     }
     if (elTutorialText) {
-      elTutorialText.textContent = step.text;
+      elTutorialText.textContent = mobileView ? (step.mobileText || step.text) : step.text;
     }
     if (elTutorialPrevBtn) {
       elTutorialPrevBtn.disabled = tutorialStepIndex === 0;
@@ -4047,18 +4117,30 @@
       }).join('');
     }
 
-    var targetEl = step.target ? document.querySelector(step.target) : null;
-    if (step.target === '#btn-archive-strap' && targetEl && targetEl.parentElement) {
+    var targetEl = stepTarget ? document.querySelector(stepTarget) : null;
+    if (stepTarget === '#btn-archive-strap' && targetEl && targetEl.parentElement) {
       targetEl.parentElement.scrollLeft = 0;
     }
-    var scrollEl = (step.target === '#btn-archive-strap')
+    var scrollEl = (stepTarget === '#btn-archive-strap')
       ? (document.querySelector('.deck-bar-stage') || targetEl)
       : targetEl;
-    if (scrollEl && step.target !== '.skb-bottom-dock') {
+    if (mobileView) {
+      if (stepTarget === '.header-stats' || stepTarget === '#project-deck-bar') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (scrollEl && !isMobileBottomTarget) {
+        var mr = scrollEl.getBoundingClientRect();
+        var desiredTop = stepTarget === '#btn-archive-strap' ? 96 : 68;
+        var targetScrollY = Math.max(0, Math.round(window.scrollY + mr.top - desiredTop));
+        window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+      }
+      scheduleTutorialSpotlight(160);
+      scheduleTutorialSpotlight(360);
+      scheduleTutorialSpotlight(560);
+    } else if (scrollEl && stepTarget !== '.skb-bottom-dock') {
       var r = scrollEl.getBoundingClientRect();
       if (r.top < 16 || r.bottom > window.innerHeight - 16) {
         scrollEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(positionTutorialSpotlight, 240);
+        scheduleTutorialSpotlight(240);
       }
     }
     positionTutorialSpotlight();
@@ -4084,10 +4166,14 @@
   function closeTutorial() {
     if (!elTutorialOverlay || elTutorialOverlay.hidden) return;
     clearTimeout(tutorialAnimTimer);
+    clearTimeout(tutorialHintTimer);
+    clearTutorialSpotlightTimers();
+    document.body.classList.remove('is-tutorial-discard-preview');
     elTutorialOverlay.hidden = true;
-    elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target');
+    elTutorialOverlay.classList.remove('has-spotlight', 'has-bottom-target', 'has-mobile-bottom-target');
     if (elTutorialSpotlight) elTutorialSpotlight.hidden = true;
     if (elTutorialStage) elTutorialStage.classList.remove('is-animating');
+    if (elTutorialTapHint) elTutorialTapHint.classList.remove('is-visible');
     if (elTutorialOpenBtn) elTutorialOpenBtn.classList.remove('is-active');
     window.removeEventListener('resize', positionTutorialSpotlight);
     window.removeEventListener('scroll', positionTutorialSpotlight, true);
@@ -4102,10 +4188,25 @@
       }
     });
   }
-  if (elTutorialCloseBtn) elTutorialCloseBtn.addEventListener('click', closeTutorial);
-  if (elTutorialBackdrop) elTutorialBackdrop.addEventListener('click', closeTutorial);
+  if (elTutorialCloseBtn) {
+    elTutorialCloseBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      closeTutorial();
+    });
+  }
   if (elTutorialOverlay) {
     elTutorialOverlay.addEventListener('click', function (ev) {
+      if (isMobileTutorialViewport()) {
+        if (ev.target && ev.target.closest && (ev.target.closest('#btn-tutorial-close') || ev.target.closest('.tutorial-dot'))) {
+          return;
+        }
+        if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
+          renderTutorialStep(tutorialStepIndex + 1);
+        } else {
+          closeTutorial();
+        }
+        return;
+      }
       if (ev.target === elTutorialOverlay || ev.target === elTutorialBackdrop) {
         closeTutorial();
       }
