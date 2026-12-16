@@ -33,6 +33,7 @@
   var DEFAULT_IMG_SRC = 'assets/default-card.png';
   var Engine = window.TaskEngine;
   var Progression = window.PoketaskProgression;
+  var isApplyingCloudSnapshot = false;
 
   var state = {
     tasks: [],
@@ -303,6 +304,24 @@
   var elImportBackupBtn = document.getElementById('btn-import-backup');
   var elBackupFileInput = document.getElementById('backup-file-input');
   var elBackupStatus = document.getElementById('account-backup-status');
+  var elCloudAuthBtn = document.getElementById('btn-cloud-auth');
+  var elCloudStatusDot = document.getElementById('cloud-status-dot');
+  var elAccountCloudStatus = document.getElementById('account-cloud-status');
+  var elAccountCloudOpenBtn = document.getElementById('btn-account-cloud-open');
+  var elAccountCloudSyncBtn = document.getElementById('btn-account-cloud-sync');
+  var elAccountCloudLogoutBtn = document.getElementById('btn-account-cloud-logout');
+  var elCloudAuthModal = document.getElementById('cloud-auth-modal');
+  var elCloudAuthBackdrop = document.getElementById('cloud-auth-backdrop');
+  var elCloudAuthClose = document.getElementById('cloud-auth-close');
+  var elTabCloudSignin = document.getElementById('tab-cloud-signin');
+  var elTabCloudSignup = document.getElementById('tab-cloud-signup');
+  var elCloudAuthForm = document.getElementById('cloud-auth-form');
+  var elCloudAuthUsername = document.getElementById('cloud-auth-username');
+  var elCloudAuthPassword = document.getElementById('cloud-auth-password');
+  var elCloudAuthHint = document.getElementById('cloud-auth-hint');
+  var elCloudAuthError = document.getElementById('cloud-auth-error');
+  var elCloudAuthSubmit = document.getElementById('btn-cloud-auth-submit');
+  var cloudAuthMode = 'signin';
   var elCardSearchInput = document.getElementById('card-search-input');
   var elSearchClearBtn = document.getElementById('btn-search-clear');
   var elCardSortSelect = document.getElementById('card-sort-select');
@@ -536,6 +555,9 @@
       localStorage.setItem(ACTIVE_DECK_KEY, state.activeDeckId || 'all');
     } catch (e) {}
     scheduleHistoryCommit();
+    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+      window.BreuerCloud.schedulePush();
+    }
   }
 
   function getDeckById(deckId) {
@@ -720,6 +742,9 @@
       // Storage voll ignorieren
     }
     scheduleHistoryCommit();
+    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+      window.BreuerCloud.schedulePush();
+    }
   }
 
   function escapeHtml(str) {
@@ -4683,6 +4708,7 @@
       (elDockCreatePopover && !elDockCreatePopover.hidden) ||
       (elEnergyPopOverlay && !elEnergyPopOverlay.hidden) ||
       (elBoosterModal && !elBoosterModal.hidden) ||
+      (elCloudAuthModal && !elCloudAuthModal.hidden) ||
       (elAccountModal && !elAccountModal.hidden) ||
       (elDeckModal && !elDeckModal.hidden) ||
       isBagOpen() ||
@@ -4737,6 +4763,10 @@
       }
       if (elBoosterModal && !elBoosterModal.hidden) {
         closeBoosterModal();
+        return;
+      }
+      if (elCloudAuthModal && !elCloudAuthModal.hidden) {
+        closeCloudAuthModal();
         return;
       }
       if (elAccountModal && !elAccountModal.hidden) {
@@ -8501,6 +8531,284 @@
   renderForgeSubtasks();
   syncEffortSliderUi(elOverride, elForgeRarityLabel);
   renderForgePreview();
+  function formatCloudTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function updateCloudUiStatus(info) {
+    var st = info || (window.BreuerCloud ? window.BreuerCloud.getStatus() : { mode: 'logged_out', username: '', lastSyncIso: '', error: '' });
+    if (elCloudStatusDot) {
+      elCloudStatusDot.classList.toggle('is-online', st.mode === 'ready');
+      elCloudStatusDot.classList.toggle('is-syncing', st.mode === 'syncing');
+      elCloudStatusDot.classList.toggle('is-error', st.mode === 'error' || st.mode === 'offline');
+    }
+    if (elCloudAuthBtn) {
+      if (st.mode === 'ready') {
+        elCloudAuthBtn.title = 'Angemeldet als ' + (st.username || 'Benutzer') + ' · Geräte-Sync aktiv';
+      } else if (st.mode === 'syncing') {
+        elCloudAuthBtn.title = 'Synchronisiere mit Cloud...';
+      } else if (st.mode === 'error') {
+        elCloudAuthBtn.title = 'Sync-Fehler: ' + (st.error || 'Unbekannt');
+      } else {
+        elCloudAuthBtn.title = 'Anmelden für Geräte-Sync (PC & iPhone)';
+      }
+    }
+    var loggedIn = st.mode === 'ready' || st.mode === 'syncing' || (st.mode === 'error' && !!st.username);
+    if (elAccountCloudStatus) {
+      if (st.mode === 'ready') {
+        var tStr = formatCloudTime(st.lastSyncIso);
+        elAccountCloudStatus.textContent = 'Angemeldet als @' + (st.username || 'Benutzer') + (tStr ? ' · Zuletzt gesynct ' + tStr : ' · Live-Sync aktiv');
+      } else if (st.mode === 'syncing') {
+        elAccountCloudStatus.textContent = (st.username ? '@' + st.username + ' · ' : '') + 'Synchronisiere gerade...';
+      } else if (st.mode === 'error' && st.username) {
+        elAccountCloudStatus.textContent = '@' + st.username + ' · Sync-Fehler: ' + (st.error || 'Verbindung prüfen');
+      } else if (st.mode === 'offline') {
+        elAccountCloudStatus.textContent = 'Offline · Änderungen werden lokal gepuffert.';
+      } else {
+        elAccountCloudStatus.textContent = 'Nicht angemeldet · Daten werden nur lokal in diesem Browser gespeichert.';
+      }
+    }
+    if (elAccountCloudOpenBtn) elAccountCloudOpenBtn.hidden = loggedIn;
+    if (elAccountCloudSyncBtn) elAccountCloudSyncBtn.hidden = !loggedIn;
+    if (elAccountCloudLogoutBtn) elAccountCloudLogoutBtn.hidden = !loggedIn;
+  }
+
+  function setCloudAuthMode(mode) {
+    cloudAuthMode = mode === 'signup' ? 'signup' : 'signin';
+    if (elTabCloudSignin) {
+      var isIn = cloudAuthMode === 'signin';
+      elTabCloudSignin.classList.toggle('is-active', isIn);
+      elTabCloudSignin.setAttribute('aria-selected', String(isIn));
+    }
+    if (elTabCloudSignup) {
+      var isUp = cloudAuthMode === 'signup';
+      elTabCloudSignup.classList.toggle('is-active', isUp);
+      elTabCloudSignup.setAttribute('aria-selected', String(isUp));
+    }
+    if (elCloudAuthPassword) {
+      elCloudAuthPassword.setAttribute('autocomplete', cloudAuthMode === 'signup' ? 'new-password' : 'current-password');
+    }
+    if (elCloudAuthSubmit) {
+      elCloudAuthSubmit.textContent = cloudAuthMode === 'signup' ? 'Account erstellen & syncen' : 'Anmelden & syncen';
+    }
+    if (elCloudAuthHint) {
+      elCloudAuthHint.textContent = cloudAuthMode === 'signup'
+        ? 'Neuen Benutzernamen wählen – dein aktueller Stand wird dabei direkt in die Cloud übernommen.'
+        : 'Keine E-Mail nötig – deine Decks & Karten werden live zwischen PC und iPhone synchronisiert.';
+    }
+    if (elCloudAuthError) {
+      elCloudAuthError.hidden = true;
+      elCloudAuthError.textContent = '';
+    }
+  }
+
+  function openCloudAuthModal() {
+    setCloudAuthMode('signin');
+    if (elCloudAuthModal) {
+      elCloudAuthModal.hidden = false;
+      if (elCloudAuthUsername) {
+        setTimeout(function () { elCloudAuthUsername.focus(); }, 40);
+      }
+    }
+  }
+
+  function closeCloudAuthModal() {
+    if (elCloudAuthModal) elCloudAuthModal.hidden = true;
+  }
+
+  function getCloudSnapshot() {
+    return {
+      decks: state.decks || [],
+      tasks: state.tasks || [],
+      account: state.account || {},
+      uiPrefs: {
+        activeDeckId: state.activeDeckId || 'all',
+        stagedDiscardIds: state.stagedDiscardIds || [],
+        gridOrder: state.gridOrder || [],
+        sortBy: state.sortBy || 'manual',
+        cardColorMode: state.cardColorMode || 'skb',
+        deckLayoutMode: state.deckLayoutMode || 'standard'
+      }
+    };
+  }
+
+  function applyCloudSnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    isApplyingCloudSnapshot = true;
+    try {
+      if (Array.isArray(snap.decks) && snap.decks.length > 0) {
+        state.decks = snap.decks.map(function (d, idx) {
+          return {
+            id: (d && d.id) || ('deck-' + idx),
+            name: (d && d.name) || ('Deck ' + (idx + 1)),
+            color: (d && d.color) || '#CD1719',
+            folderPath: (d && d.folderPath) || '',
+            imageData: (d && d.imageData) || null,
+            imageFit: (d && d.imageFit) || 'cover',
+            imageZoom: (d && typeof d.imageZoom === 'number') ? d.imageZoom : 1,
+            imageOffsetX: (d && typeof d.imageOffsetX === 'number') ? d.imageOffsetX : 0,
+            imageOffsetY: (d && typeof d.imageOffsetY === 'number') ? d.imageOffsetY : 0,
+            stickers: Array.isArray(d && d.stickers) ? d.stickers : [],
+            archived: !!(d && d.archived),
+            archivedAt: (d && typeof d.archivedAt === 'number') ? d.archivedAt : null,
+            is_shared: !!(d && d.is_shared)
+          };
+        });
+      } else if (Array.isArray(snap.decks) && snap.decks.length === 0) {
+        state.decks = [];
+      }
+
+      if (Array.isArray(snap.tasks)) {
+        state.tasks = snap.tasks.map(function (t) {
+          if (t && t.element === 'kampagne') t.element = 'grafik';
+          migrateTaskRarity(t);
+          if (t && t.deckId && !getDeckById(t.deckId)) t.deckId = '';
+          if (t && !t.deckId) t.deckId = '';
+          return t;
+        });
+      }
+
+      if (snap.account && typeof snap.account === 'object') {
+        Progression.saveAccount(snap.account);
+        state.account = Progression.loadAccount();
+      }
+
+      var prefs = (snap.uiPrefs && typeof snap.uiPrefs === 'object') ? snap.uiPrefs : {};
+      if (prefs.activeDeckId === 'all' || prefs.activeDeckId === 'unassigned' || getActiveDeckById(prefs.activeDeckId)) {
+        state.activeDeckId = prefs.activeDeckId;
+      } else if (state.activeDeckId !== 'all' && state.activeDeckId !== 'unassigned' && !getActiveDeckById(state.activeDeckId)) {
+        state.activeDeckId = 'all';
+      }
+      if (Array.isArray(prefs.stagedDiscardIds)) {
+        state.stagedDiscardIds = prefs.stagedDiscardIds.filter(function (id) {
+          return state.tasks.some(function (t) { return t.id === id && t.status === 'open'; }) || isEnergyIdInAccount(id);
+        });
+      }
+      if (Array.isArray(prefs.gridOrder)) {
+        state.gridOrder = prefs.gridOrder.filter(function (id) { return typeof id === 'string' && id; });
+      }
+      if (prefs.sortBy && ['manual', 'due', 'rarity', 'newest'].indexOf(prefs.sortBy) !== -1) {
+        state.sortBy = prefs.sortBy;
+        if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
+        try { localStorage.setItem(SORT_STORAGE_KEY, state.sortBy); } catch (e) {}
+      }
+      if (prefs.cardColorMode === 'category' || prefs.cardColorMode === 'skb') {
+        state.cardColorMode = prefs.cardColorMode;
+        try { localStorage.setItem(CARD_COLOR_MODE_KEY, state.cardColorMode); } catch (e) {}
+      }
+      if (prefs.deckLayoutMode === 'symmetric' || prefs.deckLayoutMode === 'standard') {
+        state.deckLayoutMode = prefs.deckLayoutMode;
+        try { localStorage.setItem(DECK_LAYOUT_MODE_KEY, state.deckLayoutMode); } catch (e) {}
+      }
+
+      saveDecks();
+      saveState();
+      populateDeckSelects();
+      syncCardColorModeUi();
+      syncDeckLayoutModeUi();
+      updateHeaderStats();
+      updateHydrationUi();
+      renderProjectDeckBar();
+      renderGrid();
+      if (elAccountModal && !elAccountModal.hidden) renderAccountModal();
+      if (elModal && !elModal.hidden && state.selectedTaskId) {
+        var stillExists = state.tasks.some(function (t) { return t.id === state.selectedTaskId; });
+        if (stillExists) {
+          renderInspectorContent();
+        } else {
+          closeInspector(true);
+        }
+      }
+    } finally {
+      isApplyingCloudSnapshot = false;
+    }
+  }
+
+  if (elCloudAuthBtn) {
+    elCloudAuthBtn.addEventListener('click', function () {
+      var st = window.BreuerCloud ? window.BreuerCloud.getStatus() : null;
+      if (st && st.isLoggedIn) {
+        openAccountModal();
+      } else {
+        openCloudAuthModal();
+      }
+    });
+  }
+  if (elAccountCloudOpenBtn) {
+    elAccountCloudOpenBtn.addEventListener('click', function () {
+      closeAccountModal();
+      openCloudAuthModal();
+    });
+  }
+  if (elAccountCloudSyncBtn) {
+    elAccountCloudSyncBtn.addEventListener('click', function () {
+      if (!window.BreuerCloud) return;
+      window.BreuerCloud.pushToCloud().then(function (ok) {
+        if (ok) showToast('☁ Mit Cloud synchronisiert', false);
+      });
+    });
+  }
+  if (elAccountCloudLogoutBtn) {
+    elAccountCloudLogoutBtn.addEventListener('click', function () {
+      if (!window.BreuerCloud) return;
+      window.BreuerCloud.signOut().then(function () {
+        showToast('Abgemeldet (lokaler Modus aktiv)', false);
+      });
+    });
+  }
+  if (elCloudAuthBackdrop) elCloudAuthBackdrop.addEventListener('click', closeCloudAuthModal);
+  if (elCloudAuthClose) elCloudAuthClose.addEventListener('click', closeCloudAuthModal);
+  if (elTabCloudSignin) elTabCloudSignin.addEventListener('click', function () { setCloudAuthMode('signin'); });
+  if (elTabCloudSignup) elTabCloudSignup.addEventListener('click', function () { setCloudAuthMode('signup'); });
+
+  if (elCloudAuthForm) {
+    elCloudAuthForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!window.BreuerCloud) return;
+      var username = elCloudAuthUsername ? elCloudAuthUsername.value.trim() : '';
+      var password = elCloudAuthPassword ? elCloudAuthPassword.value : '';
+      if (elCloudAuthError) {
+        elCloudAuthError.hidden = true;
+        elCloudAuthError.textContent = '';
+      }
+      if (elCloudAuthSubmit) elCloudAuthSubmit.disabled = true;
+
+      var op = cloudAuthMode === 'signup'
+        ? window.BreuerCloud.signUp(username, password)
+        : window.BreuerCloud.signIn(username, password);
+
+      op.then(function (res) {
+        if (elCloudAuthSubmit) elCloudAuthSubmit.disabled = false;
+        if (elCloudAuthPassword) elCloudAuthPassword.value = '';
+        closeCloudAuthModal();
+        showToast('☁ Angemeldet als @' + ((res && res.username) || username), true);
+      }).catch(function (err) {
+        if (elCloudAuthSubmit) elCloudAuthSubmit.disabled = false;
+        if (elCloudAuthError) {
+          elCloudAuthError.textContent = (err && err.message) ? err.message : 'Anmeldung fehlgeschlagen.';
+          elCloudAuthError.hidden = false;
+        }
+      });
+    });
+  }
+
+  window.addEventListener('breuer:progression-changed', function () {
+    if (!isApplyingCloudSnapshot && window.BreuerCloud) {
+      window.BreuerCloud.schedulePush();
+    }
+  });
+
+  if (window.BreuerCloud) {
+    window.BreuerCloud.init({
+      getSnapshot: getCloudSnapshot,
+      applySnapshot: applyCloudSnapshot,
+      onStatusChange: updateCloudUiStatus
+    });
+  }
+
   if (elDiscardCardBack) attachSimeySpring(elDiscardCardBack, 4.2);
   syncDiscardStickyTop();
   updateHydrationUi();

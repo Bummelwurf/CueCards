@@ -164,6 +164,9 @@
   function saveAccount(account) {
     try {
       localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+      if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+        global.dispatchEvent(new global.CustomEvent('breuer:progression-changed'));
+      }
     } catch (e) {
       // Storage voll ignorieren
     }

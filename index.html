@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PokéTask · Pocket Orga</title>
+  <title>Breuer Board</title>
   <link rel="stylesheet" href="https://use.typekit.net/cgu7igu.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="cards.css" />
@@ -109,6 +109,12 @@
       </button>
 
       <div class="header-stats">
+        <button type="button" class="btn-dev-menu btn-cloud-auth" id="btn-cloud-auth" title="Account &amp; Geräte-Sync" aria-label="Account &amp; Geräte-Sync öffnen" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+          </svg>
+          <span class="cloud-status-dot" id="cloud-status-dot" aria-hidden="true"></span>
+        </button>
         <button type="button" class="btn-dev-menu btn-shortcuts-info" id="btn-shortcuts-info" title="Tastenkürzel anzeigen (?)" aria-label="Tastenkürzel anzeigen" aria-haspopup="dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
@@ -767,7 +773,7 @@
       <div class="sub-modal-head">
         <div>
           <span class="sub-modal-kicker">✦ Trainer-Profil</span>
-          <h2 id="account-modal-title">Mein PokéTask-Account</h2>
+          <h2 id="account-modal-title">Mein Breuer-Board-Account</h2>
         </div>
       </div>
 
@@ -807,6 +813,18 @@
         <div class="account-stat-box">
           <span class="account-stat-val" id="account-stat-shield">Aus</span>
           <span class="account-stat-lbl">Streak-Schild</span>
+        </div>
+      </div>
+
+      <div class="account-cloud-section">
+        <div class="account-backup-head">
+          <span class="account-backup-title">Cloud-Account &amp; Geräte-Sync</span>
+          <span class="account-backup-hint" id="account-cloud-status">Nicht angemeldet · Daten werden nur lokal in diesem Browser gespeichert.</span>
+        </div>
+        <div class="account-cloud-actions">
+          <button type="button" class="btn-backup-export" id="btn-account-cloud-open">☁ Anmelden / Account</button>
+          <button type="button" class="btn-backup-import" id="btn-account-cloud-sync" hidden>↻ Jetzt syncen</button>
+          <button type="button" class="btn-backup-import btn-cloud-logout" id="btn-account-cloud-logout" hidden>Abmelden</button>
         </div>
       </div>
 
@@ -1134,6 +1152,39 @@
     </div>
   </div>
 
+  <!-- Cloud-Account Login / Registrierung -->
+  <div id="cloud-auth-modal" class="sub-modal cloud-auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cloud-auth-title">
+    <div class="sub-modal-backdrop" id="cloud-auth-backdrop"></div>
+    <div class="sub-modal-card cloud-auth-card">
+      <button type="button" class="inspector-close" id="cloud-auth-close" aria-label="Anmeldung schließen">✕</button>
+      <div class="sub-modal-head">
+        <div>
+          <span class="sub-modal-kicker">☁ Geräte-Sync</span>
+          <h2 id="cloud-auth-title">Breuer Board Login</h2>
+        </div>
+      </div>
+
+      <div class="cloud-auth-tabs" role="tablist" aria-label="Anmelde-Modus">
+        <button type="button" class="cloud-auth-tab is-active" id="tab-cloud-signin" role="tab" aria-selected="true">Anmelden</button>
+        <button type="button" class="cloud-auth-tab" id="tab-cloud-signup" role="tab" aria-selected="false">Neuer Account</button>
+      </div>
+
+      <form class="cloud-auth-form" id="cloud-auth-form" novalidate>
+        <div class="account-form-group">
+          <label for="cloud-auth-username">Benutzername</label>
+          <input type="text" id="cloud-auth-username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="z. B. lukas" required />
+        </div>
+        <div class="account-form-group">
+          <label for="cloud-auth-password">Passwort</label>
+          <input type="password" id="cloud-auth-password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen" required />
+        </div>
+        <p class="cloud-auth-hint" id="cloud-auth-hint">Keine E-Mail nötig – deine Decks &amp; Karten werden live zwischen PC und iPhone synchronisiert.</p>
+        <div class="cloud-auth-error" id="cloud-auth-error" hidden role="alert"></div>
+        <button type="submit" class="btn-forge-submit cloud-auth-submit" id="btn-cloud-auth-submit">Anmelden &amp; syncen</button>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
 
@@ -1177,6 +1228,8 @@
   <script src="engine.js"></script>
   <script src="progression.js"></script>
   <script src="excel-import.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="cloud-sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
