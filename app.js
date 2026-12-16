@@ -51,7 +51,7 @@
     bagPocket: 'items',
     bagVariant: 1,
     bagEnabled: false,
-    cardColorMode: 'skb',
+    cardColorMode: 'category',
     deckLayoutMode: 'symmetric',
     selectedBagKey: null,
     boosterCards: [],
@@ -4662,14 +4662,15 @@
     state.editMode = false;
     state.bagVariant = 1;
     state.bagEnabled = false;
-    state.cardColorMode = 'skb';
+    state.cardColorMode = 'category';
     state.deckLayoutMode = 'symmetric';
     state.sortBy = 'manual';
 
     try {
       var savedBagVar = parseInt(localStorage.getItem('poketask_bag_variant_v1'), 10);
       if (savedBagVar >= 1 && savedBagVar <= 3) state.bagVariant = savedBagVar;
-      if (localStorage.getItem(CARD_COLOR_MODE_KEY) === 'category') state.cardColorMode = 'category';
+      if (localStorage.getItem(CARD_COLOR_MODE_KEY) === 'skb') state.cardColorMode = 'skb';
+      else state.cardColorMode = 'category';
       if (localStorage.getItem(DECK_LAYOUT_MODE_KEY) === 'default') state.deckLayoutMode = 'default';
       else state.deckLayoutMode = 'symmetric';
     } catch (e) {}
@@ -8709,7 +8710,8 @@
     var savedBagVar = parseInt(localStorage.getItem('poketask_bag_variant_v1'), 10);
     if (savedBagVar >= 1 && savedBagVar <= 3) state.bagVariant = savedBagVar;
     state.bagEnabled = false;
-    if (localStorage.getItem(CARD_COLOR_MODE_KEY) === 'category') state.cardColorMode = 'category';
+    if (localStorage.getItem(CARD_COLOR_MODE_KEY) === 'skb') state.cardColorMode = 'skb';
+    else state.cardColorMode = 'category';
     if (localStorage.getItem(DECK_LAYOUT_MODE_KEY) === 'default') state.deckLayoutMode = 'default';
     else state.deckLayoutMode = 'symmetric';
   } catch (e) {}
@@ -8835,7 +8837,7 @@
         stagedDiscardIds: state.stagedDiscardIds || [],
         gridOrder: state.gridOrder || [],
         sortBy: state.sortBy || 'manual',
-        cardColorMode: state.cardColorMode || 'skb',
+        cardColorMode: state.cardColorMode || 'category',
         deckLayoutMode: state.deckLayoutMode || 'symmetric'
       }
     };
@@ -8901,10 +8903,12 @@
         if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
         try { localStorage.setItem(SORT_STORAGE_KEY, state.sortBy); } catch (e) {}
       }
-      if (prefs.cardColorMode === 'category' || prefs.cardColorMode === 'skb') {
-        state.cardColorMode = prefs.cardColorMode;
-        try { localStorage.setItem(CARD_COLOR_MODE_KEY, state.cardColorMode); } catch (e) {}
+      if (prefs.cardColorMode === 'skb') {
+        state.cardColorMode = 'skb';
+      } else {
+        state.cardColorMode = 'category';
       }
+      try { localStorage.setItem(CARD_COLOR_MODE_KEY, state.cardColorMode); } catch (e) {}
       if (prefs.deckLayoutMode === 'symmetric' || prefs.deckLayoutMode === 'default') {
         state.deckLayoutMode = prefs.deckLayoutMode;
         try { localStorage.setItem(DECK_LAYOUT_MODE_KEY, state.deckLayoutMode); } catch (e) {}
