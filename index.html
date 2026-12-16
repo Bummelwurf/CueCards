@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéTask · Pocket Orga</title>
+  <link rel="stylesheet" href="https://use.typekit.net/cgu7igu.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="cards.css" />
+  <link rel="stylesheet" href="simey-holo.css" />
+  <link rel="stylesheet" href="skb-foil.css" />
+</head>
+<body>
+  <!-- Inline SVG Duotone-Filter für einheitlichen SKB-Rot-Look auf eigenen Bildern -->
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <defs>
+      <filter id="skb-red-duotone" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.40 0.68 0.90" />
+          <feFuncG type="table" tableValues="0.07 0.09 0.11" />
+          <feFuncB type="table" tableValues="0.05 0.07 0.12" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="cat-duotone-grafik" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.24 0.51 0.70" />
+          <feFuncG type="table" tableValues="0.10 0.24 0.42" />
+          <feFuncB type="table" tableValues="0.33 0.65 0.84" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="cat-duotone-web" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.42 0.77 0.93" />
+          <feFuncG type="table" tableValues="0.30 0.57 0.76" />
+          <feFuncB type="table" tableValues="0.05 0.13 0.26" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="cat-duotone-print" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.16 0.38 0.56" />
+          <feFuncG type="table" tableValues="0.26 0.55 0.74" />
+          <feFuncB type="table" tableValues="0.06 0.13 0.22" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="cat-duotone-orga" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0.25  0.84  0.09  0 -0.06
+          0     0     0     1  0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.10 0.24 0.42" />
+          <feFuncG type="table" tableValues="0.22 0.47 0.68" />
+          <feFuncB type="table" tableValues="0.38 0.71 0.88" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-blob blob-mint"></div>
+    <div class="ambient-blob blob-sky"></div>
+    <div class="ambient-blob blob-peach"></div>
+  </div>
+
+  <!-- Top-Header Capsule-Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button
+        type="button"
+        class="xp-capsule xp-capsule-btn"
+        id="btn-account-modal"
+        title="Trainer-Account, Rang &amp; Streak öffnen"
+        aria-label="Trainer-Account öffnen"
+      >
+        <span class="player-avatar" id="player-avatar">🔴</span>
+        <div class="xp-info-col">
+          <div class="xp-meta">
+            <span class="player-name" id="player-name">Trainer</span>
+            <span class="level-badge" id="player-level">Lv. 1</span>
+            <span class="streak-pill" id="player-streak" title="Aktiver Tages-Streak">🔥 1d</span>
+          </div>
+          <div class="xp-bar-row">
+            <div class="xp-bar-track">
+              <div class="xp-bar-fill" id="player-xp-fill" style="width: 0%"></div>
+            </div>
+            <span class="xp-label" id="player-xp-text">0 / 100 XP</span>
+          </div>
+        </div>
+      </button>
+
+      <div class="header-stats">
+        <button type="button" class="btn-dev-menu btn-shortcuts-info" id="btn-shortcuts-info" title="Tastenkürzel anzeigen (?)" aria-label="Tastenkürzel anzeigen" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </button>
+        <button type="button" class="btn-dev-menu btn-tutorial-trigger" id="btn-tutorial-open" title="Interaktives Tutorial starten" aria-label="Tutorial starten" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+        <div class="dev-menu-wrap" id="dev-menu-wrap">
+          <button type="button" class="btn-dev-menu" id="btn-dev-menu" aria-expanded="false" aria-controls="dev-menu-popover" title="Test- &amp; Demo-Einstellungen">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <div class="dev-menu-popover" id="dev-menu-popover" hidden>
+            <span class="dev-menu-kicker">Test-Einstellungen</span>
+            <button type="button" class="btn-reset-demo" id="btn-reset-demo" title="Startkarten wiederherstellen">
+              ↺ Beispiel-Deck
+            </button>
+            <button type="button" class="btn-reset-demo" id="btn-bag-variant" title="Beutel-Icon-Version wechseln (V1 / V2 / V3)">V1</button>
+            <button type="button" class="btn-reset-demo" id="btn-bag-toggle" aria-pressed="true" title="Rucksack ein- oder ausblenden">🎒 Rucksack: An</button>
+            <button type="button" class="btn-reset-demo" id="btn-card-color-mode" aria-pressed="false" title="Karten-Verlauf zwischen SKB-Rot und Kategorie-Farbe umschalten">🎨 Kartenfarbe: SKB-Rot</button>
+            <button type="button" class="btn-reset-demo" id="btn-deck-layout-mode" aria-pressed="false" title="Symmetrisches Deck-Leisten-Layout mit Stickern rechts testen">📐 Deck-Leiste: Standard</button>
+            <button type="button" class="btn-reset-demo" id="btn-excel-import" title="Karten aus Excel (.xlsx), CSV oder Trello (.json) importieren">📥 Excel / JSON importieren</button>
+            <input type="file" id="excel-import-file" accept=".xlsx,.csv,.tsv,.json" hidden />
+            <div class="dev-menu-divider" aria-hidden="true"></div>
+            <span class="dev-menu-kicker">Backup &amp; Sicherung</span>
+            <button type="button" class="btn-reset-demo" id="btn-backup-export" title="Kompletten Stand als JSON-Backup herunterladen">💾 Backup speichern</button>
+            <button type="button" class="btn-reset-demo" id="btn-backup-import" title="Gespeichertes PokéTask-Backup wiederherstellen">📂 Backup wiederherstellen</button>
+            <span class="dev-menu-meta" id="backup-last-meta" hidden></span>
+            <input type="file" id="backup-import-file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Filter- & Deck-Leiste -->
+    <section class="toolbar-section" aria-label="Deck Filter und Ansichten">
+      <div class="deck-bar-stage">
+        <div class="archive-strap-clip">
+          <button type="button" class="archive-leather-strap" id="btn-archive-strap" aria-pressed="false" title="Deck-Archiv öffnen (Decks hierher ziehen zum Archivieren)">
+            <picture>
+              <source media="(max-width: 768px)" srcset="assets/archive/strap-closed-mobile.png" />
+              <img class="archive-strap-img is-closed" src="assets/archive/strap-closed.png" alt="Deck-Archiv (geschlossen)" draggable="false" />
+            </picture>
+            <picture>
+              <source media="(max-width: 768px)" srcset="assets/archive/strap-open-mobile.png" />
+              <img class="archive-strap-img is-open" src="assets/archive/strap-open.png" alt="Deck-Archiv (geöffnet)" draggable="false" />
+            </picture>
+          </button>
+        </div>
+        <div class="mobile-sticker-drawer-clip">
+          <button type="button" class="mobile-sticker-drawer-btn" id="btn-mobile-sticker-drawer" aria-expanded="false" aria-controls="mobile-sticker-tray" title="Sticker-Schublade öffnen">
+            <img class="mobile-sticker-drawer-img" src="assets/stickers/drawer.png" alt="Sticker-Schublade" draggable="false" />
+          </button>
+        </div>
+        <div class="project-deck-bar" id="project-deck-bar" aria-label="Projekt-Decks">
+          <button type="button" class="all-decks-toggle" id="btn-all-decks-toggle" role="switch" aria-checked="true" title="Alle Karten aus allen Projekt-Decks anzeigen (Taste 0)">
+            <span class="all-decks-toggle-track" aria-hidden="true"><span class="all-decks-toggle-thumb"></span></span>
+            <span class="all-decks-toggle-label">Alle Karten</span>
+          </button>
+          <div class="deck-sticker-info" id="deck-sticker-info" aria-live="polite">
+            <span class="deck-sticker-info-title" id="deck-sticker-info-title"></span>
+            <span class="deck-sticker-info-desc" id="deck-sticker-info-desc"></span>
+          </div>
+          <div class="project-deck-list" id="project-deck-list" role="tablist"></div>
+          <div class="deck-carousel-nav" id="deck-carousel-nav" hidden aria-label="Decks durchblättern">
+            <div class="deck-carousel-dots" id="deck-carousel-dots" role="tablist" aria-label="Deck-Seiten"></div>
+          </div>
+          <div class="deck-sticker-dock" id="deck-sticker-dock" aria-label="Deck-Sticker">
+            <div class="deck-sticker-pile" id="deck-sticker-pile"></div>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-sticker-tray" id="mobile-sticker-tray" aria-hidden="true">
+        <div class="mobile-sticker-tray-inner">
+          <div class="mobile-sticker-strip-shelf">
+            <div class="mobile-sticker-strip" id="mobile-sticker-strip" role="list" aria-label="Sticker auswählen"></div>
+          </div>
+          <div class="mobile-sticker-tray-info" id="mobile-sticker-tray-info" aria-live="polite">
+            <span class="mobile-sticker-tray-title" id="mobile-sticker-tray-title"></span>
+            <span class="mobile-sticker-tray-desc" id="mobile-sticker-tray-desc"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Karten-Grid + rechter Ablagestapel -->
+    <section class="grid-section deck-workspace" id="deck-workspace" aria-label="Aufgaben-Karten">
+      <div class="archive-folder-chrome" aria-hidden="true">
+        <div class="archive-folder-back">
+          <svg class="archive-folder-back-left" width="196" height="88" viewBox="0 0 196 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="afBackGrad" x1="0" y1="0" x2="0" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#cf9e3e" />
+                <stop offset="38%" stop-color="#d3a954" />
+                <stop offset="100%" stop-color="#d4b575" />
+              </linearGradient>
+            </defs>
+            <path d="M0 88V16C0 7.163 7.163 0 16 0H114C124 0 132 5.2 138.5 13L144.5 19.8C149.2 24.4 154.8 26 162 26H196V88H0Z" fill="url(#afBackGrad)" />
+          </svg>
+          <div class="archive-folder-back-right"></div>
+        </div>
+        <div class="archive-folder-front">
+          <svg class="archive-folder-front-left" width="196" height="54" viewBox="0 0 196 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="afFrontGrad" x1="0" y1="0" x2="0" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f3d98b" />
+                <stop offset="100%" stop-color="#f8e7b2" />
+              </linearGradient>
+            </defs>
+            <path d="M0 54V44Q0 22 22 22H108Q120 22 128 13L140 5Q147 0 158 0H196V54H0Z" fill="url(#afFrontGrad)" />
+          </svg>
+          <div class="archive-folder-front-right"></div>
+        </div>
+      </div>
+      <div class="active-deck-banner" id="active-deck-banner">
+        <div class="active-deck-info">
+          <span class="active-deck-dot" aria-hidden="true"></span>
+          <h2 class="active-deck-title" id="active-deck-title">Alle Karten</h2>
+          <span class="active-deck-stats" id="active-deck-stats">0 offen · 0 erledigt</span>
+        </div>
+        <div class="archive-banner-tools" id="archive-banner-tools">
+          <div class="archive-search-pill">
+            <svg class="archive-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="archive-search-input" class="archive-search-input" placeholder="Archiv durchsuchen..." autocomplete="off" aria-label="Archivierte Decks durchsuchen" />
+            <button type="button" id="btn-archive-search-clear" class="archive-search-clear" hidden aria-label="Archiv-Suche leeren" title="Suche leeren">✕</button>
+            <span class="archive-search-sep" aria-hidden="true"></span>
+            <button type="button" id="btn-archive-month" class="archive-month-btn" aria-haspopup="true" aria-expanded="false" title="Nach Monat filtern">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span class="archive-month-badge" id="archive-month-badge" hidden></span>
+            </button>
+          </div>
+          <div class="archive-month-popover" id="archive-month-popover" hidden></div>
+        </div>
+        <button type="button" class="btn-open-folder btn-active-deck-folder" id="btn-active-deck-folder" hidden title="Standard-Projektordner dieses Decks kopieren">
+          📋 Projektordner
+        </button>
+      </div>
+
+      <div class="toolbar-inner">
+        <div class="deck-tabs" role="tablist">
+          <button type="button" class="deck-tab is-active" data-status="open" role="tab" aria-selected="true">
+            Aktives Deck <span class="tab-badge" id="tab-badge-open">0</span>
+          </button>
+          <button type="button" class="deck-tab deck-tab-today" data-status="today" role="tab" aria-selected="false" title="Alle heute fälligen und überfälligen Karten + Tages-Wasser">
+            Heute <span class="tab-badge" id="tab-badge-today">0</span>
+          </button>
+          <button type="button" class="deck-tab" data-status="done" role="tab" aria-selected="false">
+            Binder (Erledigt) <span class="tab-badge" id="tab-badge-done">0</span>
+          </button>
+          <button type="button" class="deck-tab" data-status="all" role="tab" aria-selected="false">
+            Alle Karten <span class="tab-badge" id="tab-badge-all">0</span>
+          </button>
+        </div>
+
+        <div class="toolbar-controls">
+          <select id="card-sort-select" class="toolbar-sort-select" aria-label="Karten sortieren" title="Sortierung wählen">
+            <option value="manual">Sortierung: Eigene</option>
+            <option value="due">Sortierung: Deadline</option>
+            <option value="rarity">Sortierung: Aufwand</option>
+            <option value="newest">Sortierung: Neueste</option>
+          </select>
+          <div class="toolbar-search-wrap" id="toolbar-search-wrap">
+            <svg class="toolbar-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="card-search-input" class="toolbar-search-input" placeholder="Karten durchsuchen..." autocomplete="off" aria-label="Karten durchsuchen" />
+            <button type="button" id="btn-search-clear" class="toolbar-search-clear" hidden aria-label="Suche leeren" title="Suche leeren">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="playmat-layout">
+        <div id="card-grid" class="card-grid"></div>
+        <aside class="discard-rail" aria-label="Ablagestapel">
+          <div class="discard-pile-dock" id="discard-pile-dock">
+            <button type="button" class="discard-pile-btn" id="btn-discard-pile" title="Karten hierher ziehen, um sie in den Binder abzulegen (Klick öffnet Binder)">
+              <span class="discard-stack-layer layer-2" aria-hidden="true"></span>
+              <span class="discard-stack-layer layer-1" aria-hidden="true"></span>
+              <span class="discard-slot-face">
+                <span class="discard-art-stack" aria-hidden="true">
+                  <img class="discard-art-tray" src="assets/stickers/ablage.png" alt="" draggable="false" />
+                  <img class="discard-art-tape" src="assets/stickers/streifen.png" alt="Ablagestapel" draggable="false" />
+                </span>
+                <span class="discard-restore-stack" aria-hidden="true">
+                  <img class="discard-art-tray" src="assets/stickers/wiederherstellen.png" alt="" draggable="false" />
+                  <img class="discard-art-tape" src="assets/stickers/streifen-2.png" alt="Wiederherstellen" draggable="false" />
+                </span>
+                <span class="discard-icon" id="discard-pile-icon" aria-hidden="true">📥</span>
+                <span class="discard-title" id="discard-pile-title">Ablagestapel</span>
+                <span class="discard-sub" id="discard-pile-sub">Hierher ziehen → Binder</span>
+              </span>
+              <span class="discard-card-stage" id="discard-card-stage" aria-hidden="true">
+                <span class="discard-card-flip" id="discard-card-flip">
+                  <span class="discard-card-back poke-card" id="discard-card-back" data-rarity="common">
+                    <span class="card__rotator">
+                      <span class="card__front">
+                        <span class="card-frame discard-back-frame">
+                          <span class="card-inner discard-back-inner">
+                            <img class="discard-back-img" src="assets/card-back.png" alt="Kartenrückseite" />
+                          </span>
+                        </span>
+                        <span class="card__glare discard-back-glare"></span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="discard-card-flip-front"></span>
+                </span>
+              </span>
+              <span class="discard-count" id="discard-pile-count">0</span>
+            </button>
+            <button type="button" class="btn-commit-discard" id="btn-commit-discard" disabled title="Abgelegte Karten in den Binder übernehmen">
+              Ablegen
+            </button>
+          </div>
+        </aside>
+      </div>
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-orb">✦</div>
+        <h3>Keine Karten in dieser Ansicht</h3>
+        <p>Ziehe oben eine neue Aufgaben-Karte oder wechsle den Filter.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mitscrollende Bottom-Nav-Leiste (SKB Parallelogramm-Stil) -->
+  <nav class="skb-bottom-dock" id="bottom-nav-dock" aria-label="Schnellnavigation">
+    <div class="skb-dock-seg skb-dock-history" role="group" aria-label="Verlauf">
+      <button type="button" class="skb-dock-history-btn" id="btn-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 14 4 9l5-5"></path>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+        </svg>
+      </button>
+      <button type="button" class="skb-dock-history-btn" id="btn-redo" title="Wiederholen (Shift+Strg+Z / Strg+Y)" aria-label="Wiederholen" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 14 5-5-5-5"></path>
+          <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="skb-dock-seg skb-dock-create">
+      <div class="dock-create-popover" id="dock-create-popover" hidden role="menu" aria-label="Neu erstellen">
+        <button type="button" class="dock-create-option" id="btn-create-card" role="menuitem">
+          <span class="dock-create-opt-icon" aria-hidden="true">🃏</span>
+          <span class="dock-create-opt-text">Neue Karte</span>
+          <span class="dock-create-opt-key">N</span>
+        </button>
+        <button type="button" class="dock-create-option" id="btn-create-deck" role="menuitem">
+          <span class="dock-create-opt-icon" aria-hidden="true">🗂</span>
+          <span class="dock-create-opt-text">Neues Deck</span>
+          <span class="dock-create-opt-key">D</span>
+        </button>
+      </div>
+      <button
+        type="button"
+        class="btn-forge-toggle"
+        id="btn-forge-toggle"
+        aria-expanded="false"
+        aria-controls="dock-create-popover"
+        aria-label="Neu erstellen (Karte oder Deck)"
+        title="Neu erstellen (Karte oder Deck)"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="btn-edit-mode"
+        id="btn-edit-mode"
+        aria-pressed="false"
+        aria-label="Bearbeitungsmodus umschalten"
+        title="Bearbeitungsmodus (Karten & Decks bearbeiten)"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="skb-dock-seg skb-dock-filters">
+      <div class="dock-cat-mobile-seg" id="dock-cat-mobile-seg">
+        <button type="button" class="dock-mobile-cat-btn" id="btn-mobile-cat-filter" aria-expanded="false" aria-controls="element-filters" aria-label="Kategorie filtern">Alle</button>
+        <div class="pill-group" id="element-filters" aria-label="Nach Kategorie filtern">
+          <button type="button" class="filter-pill is-active" data-element="all">Alle</button>
+          <button type="button" class="filter-pill is-type-pill" data-element="grafik" title="Grafik"><span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/grafik.png" alt="" /></span><span class="pill-label">Grafik</span></button>
+          <button type="button" class="filter-pill is-type-pill" data-element="web" title="Web"><span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/web.png" alt="" /></span><span class="pill-label">Web</span></button>
+          <button type="button" class="filter-pill is-type-pill" data-element="print" title="Print"><span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/print.png" alt="" /></span><span class="pill-label">Print</span></button>
+          <button type="button" class="filter-pill is-type-pill" data-element="orga" title="Orga"><span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/orga.png" alt="" /></span><span class="pill-label">Orga</span></button>
+        </div>
+      </div>
+
+      <div class="dock-effort-mobile-seg" id="dock-effort-mobile-seg">
+        <button type="button" class="dock-mobile-effort-btn" id="btn-mobile-effort-filter" aria-expanded="false" aria-label="Aufwand filtern">
+          <span class="dock-mobile-effort-badge" id="mobile-effort-badge">Alle</span>
+        </button>
+        <div class="rarity-filter-wrap" role="group" aria-label="Nach Aufwand (Alle, 1–6) filtern">
+          <div class="effort-slider-box dock-effort-slider-box">
+            <input type="range" id="rarity-filter" class="effort-range-input dock-effort-range-input" min="0" max="6" step="1" value="0" aria-label="Nach Aufwand filtern (0 = Alle, 1 bis 6)" />
+            <div class="effort-ticks dock-effort-ticks">
+              <span data-rarity-val="0">Alle</span><span data-rarity-val="1">1</span><span data-rarity-val="2">2</span><span data-rarity-val="3">3</span><span data-rarity-val="4">4</span><span data-rarity-val="5">5</span><span data-rarity-val="6">6</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Rechter Beutel-Icon-Button -->
+  <div class="bag-edge-dock" id="bag-edge-dock">
+    <button type="button" class="bag-edge-btn" id="btn-bag-edge" aria-label="Beutel öffnen oder schließen" title="Beutel öffnen / schließen">
+      <img class="bag-edge-img" id="bag-edge-img" src="assets/bag/closed-1.png" alt="Beutel" />
+      <span class="bag-edge-dot" id="bag-edge-dot" hidden></span>
+    </button>
+  </div>
+
+  <!-- Task-Forge / Kartenschmiede Modal -->
+  <div id="forge-section" class="forge-section forge-modal" hidden role="dialog" aria-modal="true" aria-label="Neue Aufgaben-Karte erstellen">
+    <div class="forge-backdrop" id="forge-backdrop"></div>
+    <div class="deck-modal-stage forge-modal-stage" id="forge-modal-stage">
+      <div class="forge-card" id="forge-dropzone">
+        <button type="button" class="inspector-close forge-close" id="forge-close" aria-label="Kartenschmiede schließen">✕</button>
+        <div class="forge-header">
+          <div class="forge-title-group">
+            <span class="forge-kicker">✦ Karten-Schmiede</span>
+            <h2 id="forge-modal-title">Neue Aufgaben-Karte erstellen</h2>
+          </div>
+        </div>
+
+        <div class="forge-layout">
+          <div class="forge-form-col">
+            <form id="task-form" class="forge-form" autocomplete="off">
+              <div class="input-wrap">
+                <label class="forge-field-label" for="task-title">Aufgaben-Titel</label>
+                <input
+                  type="text"
+                  id="task-title"
+                  name="title"
+                  placeholder="Titel der Aufgabe..."
+                  required
+                  maxlength="90"
+                />
+              </div>
+
+              <div class="input-wrap forge-folder-wrap">
+                <label class="forge-field-label" for="task-folder-url">Projektordner</label>
+                <div class="forge-folder-row">
+                  <input
+                    type="text"
+                    id="task-folder-url"
+                    name="folderPath"
+                    placeholder="Ordnerpfad oder Link"
+                    maxlength="260"
+                  />
+                  <button type="button" class="btn-open-folder is-empty" id="btn-forge-open-folder" title="Ordnerpfad in Zwischenablage kopieren">📋 Kopieren</button>
+                </div>
+              </div>
+
+              <div class="deck-skb-bar forge-skb-bar">
+                <div class="pill-group" id="forge-category-picker" role="group" aria-label="Kategorie wählen">
+                  <button type="button" class="filter-pill is-type-pill is-active" data-element="grafik" title="Grafik">
+                    <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/grafik.png" alt="" /></span><span class="pill-label">Grafik</span>
+                  </button>
+                  <button type="button" class="filter-pill is-type-pill" data-element="web" title="Web">
+                    <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/web.png" alt="" /></span><span class="pill-label">Web</span>
+                  </button>
+                  <button type="button" class="filter-pill is-type-pill" data-element="print" title="Print">
+                    <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/print.png" alt="" /></span><span class="pill-label">Print</span>
+                  </button>
+                  <button type="button" class="filter-pill is-type-pill" data-element="orga" title="Orga">
+                    <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/orga.png" alt="" /></span><span class="pill-label">Orga</span>
+                  </button>
+                </div>
+                <input type="file" id="task-image-input" accept="image/*" hidden />
+                <button type="button" class="deck-bar-img-btn" id="btn-pick-image" title="Eigenes Kartenbild hochladen (oder Bild hierher ziehen / einfügen)">
+                  <span class="deck-bar-unskew">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                      <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"></circle>
+                      <path d="M21 16l-5.5-5.5L6 20"></path>
+                    </svg>
+                    <span class="deck-bar-img-label">Bild</span>
+                  </span>
+                </button>
+                <button type="button" class="deck-bar-wrench-btn" id="btn-forge-drawer-toggle" title="Coverbild &amp; Unterpunkte anpassen" aria-expanded="false" aria-controls="forge-drawer">
+                  <span class="deck-bar-unskew">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <div class="forge-selects-row">
+                <div class="input-wrap forge-deck-wrap">
+                  <label class="forge-field-label" for="forge-deck-select">Projekt-Deck</label>
+                  <select id="forge-deck-select" name="deckId" title="Projekt-Deck wählen"></select>
+                </div>
+
+                <div class="input-wrap forge-rarity-wrap">
+                  <label class="forge-field-label" for="rarity-override">Aufwand (1–6)</label>
+                  <div class="effort-slider-box">
+                    <input type="range" id="rarity-override" name="rarityOverride" class="effort-range-input" min="1" max="6" step="1" value="1" />
+                    <div class="effort-ticks" aria-hidden="true">
+                      <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-wrap forge-due-wrap">
+                <label class="forge-field-label" for="task-due-date">Fällig bis (optional)</label>
+                <div class="due-input-wrap">
+                  <input type="date" id="task-due-date" name="dueDate" />
+                  <button type="button" class="btn-due-clear" id="btn-forge-clear-due" hidden aria-label="Deadline entfernen" title="Deadline entfernen">✕</button>
+                </div>
+              </div>
+
+              <div class="forge-submit-row">
+                <button type="submit" class="btn-draw-card" id="btn-submit">
+                  <span class="btn-spark">✦</span>
+                  <span>Karte erstellen</span>
+                </button>
+                <button type="button" class="btn-delete-task" id="btn-forge-delete" hidden title="Karte aus dem Deck entfernen">
+                  🗑 Löschen
+                </button>
+                <div class="upload-preview-chip" id="upload-preview-chip" hidden>
+                  <img id="upload-preview-thumb" src="" alt="Vorschau" />
+                  <button type="button" class="btn-clear-image" id="btn-clear-image" title="Standardbild (SKB) verwenden">✕</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <aside class="forge-preview-col" aria-label="Live-Kartenvorschau">
+            <div class="forge-preview-slot" id="forge-preview-slot"></div>
+          </aside>
+        </div>
+      </div>
+
+      <aside id="forge-drawer" class="deck-crop-drawer forge-drawer" aria-hidden="true" aria-label="Coverbild &amp; Unterpunkte anpassen">
+        <div class="deck-crop-drawer-inner">
+          <div class="deck-crop-head">
+            <span class="deck-crop-title">✦ Coverbild anpassen</span>
+            <button type="button" class="inspector-close deck-crop-close" id="btn-forge-drawer-close" aria-label="Anpassung schließen">✕</button>
+          </div>
+
+          <div class="deck-crop-sliders" id="forge-crop-controls">
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="forge-zoom-slider">Zoom</label>
+                <input type="range" class="skb-range" id="forge-zoom-slider" min="1" max="3" step="0.05" value="1" />
+                <span class="skb-slider-val" id="forge-zoom-val">1.0x</span>
+              </div>
+            </div>
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="forge-pan-x">L/R</label>
+                <input type="range" class="skb-range" id="forge-pan-x" min="-50" max="50" step="1" value="0" />
+                <span class="skb-slider-val" id="forge-pan-x-val">0%</span>
+              </div>
+            </div>
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="forge-pan-y">H/R</label>
+                <input type="range" class="skb-range" id="forge-pan-y" min="-50" max="50" step="1" value="0" />
+                <span class="skb-slider-val" id="forge-pan-y-val">0%</span>
+              </div>
+            </div>
+          </div>
+          <p class="deck-crop-empty-hint" id="forge-crop-empty-hint">Lade links über „Bild“ ein eigenes Cover hoch.</p>
+          <div class="deck-crop-actions">
+            <button type="button" class="btn-crop-reset" id="btn-forge-fit" title="Zwischen Füllen (Cover) und Ganzes Motiv (Contain) wechseln">⤢ Füllen</button>
+            <button type="button" class="btn-crop-reset" id="btn-forge-crop-reset">↺ Reset</button>
+            <button type="button" class="btn-crop-reset is-clear" id="btn-forge-clear-img-drawer" hidden>✕ Bild entfernen</button>
+          </div>
+
+          <div class="forge-drawer-subtasks">
+            <span class="forge-field-label">Unterpunkte</span>
+            <div class="forge-subtasks-list" id="forge-subtasks-list"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 3D-Karten-Inspektor Modal -->
+  <div id="inspector-modal" class="inspector-modal" hidden role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+    <div class="inspector-backdrop" id="inspector-backdrop"></div>
+    <div class="inspector-content">
+      <button type="button" class="inspector-close" id="inspector-close" aria-label="Inspektor schließen">✕</button>
+
+      <div class="inspector-stage">
+        <div id="inspector-card-slot" class="inspector-card-slot"></div>
+        <button type="button" class="btn-open-folder btn-view-folder" id="btn-view-open-folder" hidden>📋 Ordnerpfad kopieren</button>
+        <p class="inspector-hint"><span class="hint-desktop">Bewege die Maus über die Karte, um Holo-, Etched- &amp; Gold-Effekte im Licht zu drehen</span><span class="hint-mobile">Streiche mit dem Finger über die Karte, um Holo-, Etched- &amp; Gold-Effekte im Licht zu drehen</span></p>
+      </div>
+
+      <aside class="inspector-panel">
+        <div class="forge-header">
+          <div class="forge-title-group">
+            <span class="forge-kicker">✦ Karten-Editor</span>
+            <h2 id="inspector-title">Aufgaben-Karte bearbeiten</h2>
+          </div>
+
+          <div class="upload-control-wrap">
+            <input type="file" id="inspector-image-input" accept="image/*" hidden />
+            <button type="button" class="btn-pick-image" id="btn-inspector-upload" title="Eigenes Kartenbild wählen (oder direkt auf die Karte ziehen)">
+              <span>🖼 Bild</span>
+            </button>
+            <div class="upload-preview-chip" id="inspector-preview-chip" hidden>
+              <img id="inspector-preview-thumb" src="" alt="Vorschau" />
+              <button type="button" class="btn-clear-image" id="btn-inspector-reset-img" title="Standardbild (SKB) verwenden">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="forge-form">
+          <div class="input-wrap">
+            <label class="forge-field-label" for="inspector-title-input">Aufgaben-Titel</label>
+            <input
+              type="text"
+              id="inspector-title-input"
+              placeholder="Titel der Aufgabe..."
+              maxlength="90"
+            />
+          </div>
+
+          <div class="forge-controls-row">
+            <div class="forge-control-group">
+              <span class="forge-field-label">Kategorie</span>
+              <div class="pill-group" id="inspector-category-picker" role="group" aria-label="Kategorie wählen">
+                <button type="button" class="filter-pill is-type-pill" data-element="grafik" title="Grafik">
+                  <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/grafik.png" alt="" /></span><span class="pill-label">Grafik</span>
+                </button>
+                <button type="button" class="filter-pill is-type-pill" data-element="web" title="Web">
+                  <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/web.png" alt="" /></span><span class="pill-label">Web</span>
+                </button>
+                <button type="button" class="filter-pill is-type-pill" data-element="print" title="Print">
+                  <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/print.png" alt="" /></span><span class="pill-label">Print</span>
+                </button>
+                <button type="button" class="filter-pill is-type-pill" data-element="orga" title="Orga">
+                  <span class="pill-icon" aria-hidden="true"><img class="type-orb-icon" src="assets/types/orga.png" alt="" /></span><span class="pill-label">Orga</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="input-wrap forge-rarity-wrap">
+              <label class="forge-field-label" for="inspector-rarity-select">Aufwand (1–6)</label>
+              <div class="effort-slider-box">
+                <input type="range" id="inspector-rarity-select" class="effort-range-input" min="1" max="6" step="1" value="1" />
+                <div class="effort-ticks" aria-hidden="true">
+                  <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="forge-subtasks-section">
+            <span class="forge-field-label">Unterpunkte auf der Karte</span>
+            <div class="forge-subtasks-list" id="inspector-subtasks-list"></div>
+          </div>
+
+          <div class="crop-controls" id="inspector-crop-controls" hidden>
+            <div class="crop-head">
+              <span class="crop-hint"><span class="hint-desktop">Direkt auf der Karte ziehen oder Mausrad nutzen</span><span class="hint-mobile">Direkt auf der Karte ziehen oder Zoom-Regler nutzen</span></span>
+              <div class="crop-head-btns">
+                <button type="button" class="btn-crop-reset" id="btn-inspector-fit" title="Zwischen Füllen (Cover) und Ganzes Motiv (Contain) wechseln">⤢ Füllen</button>
+                <button type="button" class="btn-crop-reset" id="btn-inspector-crop-reset">↺ Ausschnitt</button>
+              </div>
+            </div>
+            <div class="crop-row">
+              <label for="inspector-zoom-slider">Zoom</label>
+              <input type="range" id="inspector-zoom-slider" min="1" max="3" step="0.05" value="1" />
+              <span class="crop-val" id="inspector-zoom-val">1.0×</span>
+            </div>
+            <div class="crop-row">
+              <label for="inspector-pan-x">Links / Rechts</label>
+              <input type="range" id="inspector-pan-x" min="-50" max="50" step="1" value="0" />
+              <span class="crop-val" id="inspector-pan-x-val">0%</span>
+            </div>
+            <div class="crop-row">
+              <label for="inspector-pan-y">Hoch / Runter</label>
+              <input type="range" id="inspector-pan-y" min="-50" max="50" step="1" value="0" />
+              <span class="crop-val" id="inspector-pan-y-val">0%</span>
+            </div>
+          </div>
+
+          <div class="forge-selects-row">
+            <div class="input-wrap forge-deck-wrap">
+              <label class="forge-field-label" for="inspector-deck-select">Projekt-Deck</label>
+              <select id="inspector-deck-select" title="Projekt-Deck wählen"></select>
+            </div>
+            <div class="input-wrap forge-due-wrap">
+              <label class="forge-field-label" for="inspector-due-date">Fällig bis</label>
+              <div class="due-input-wrap">
+                <input type="date" id="inspector-due-date" />
+                <button type="button" class="btn-due-clear" id="btn-inspector-clear-due" hidden aria-label="Deadline entfernen" title="Deadline entfernen">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-wrap forge-folder-wrap">
+            <label class="forge-field-label" for="inspector-folder-input">Projektordner</label>
+            <div class="forge-folder-row">
+              <input
+                type="text"
+                id="inspector-folder-input"
+                placeholder="Ordnerpfad oder Link (z. B. C:\Projekte\... oder https://...)"
+                maxlength="260"
+              />
+              <button type="button" class="btn-open-folder is-empty" id="btn-inspector-open-folder" title="Ordnerpfad in Zwischenablage kopieren">📋 Kopieren</button>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn-draw-card btn-inspector-done" id="btn-complete-task">
+              ✓ Fertig
+            </button>
+            <button type="button" class="btn-delete-task" id="btn-delete-task" title="Karte aus dem Deck entfernen">
+              🗑 Löschen
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Trainer-Account Modal -->
+  <div id="account-modal" class="sub-modal" hidden role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="sub-modal-backdrop" id="account-backdrop"></div>
+    <div class="sub-modal-card">
+      <button type="button" class="inspector-close" id="account-close" aria-label="Account schließen">✕</button>
+      <div class="sub-modal-head">
+        <div>
+          <span class="sub-modal-kicker">✦ Trainer-Profil</span>
+          <h2 id="account-modal-title">Mein PokéTask-Account</h2>
+        </div>
+      </div>
+
+      <div class="account-hero">
+        <div class="account-hero-avatar" id="account-hero-avatar">🔴</div>
+        <div class="account-hero-meta">
+          <div class="account-rank-row">
+            <span class="account-rank-badge" id="account-rank-badge">Anfänger</span>
+            <span class="account-level-badge" id="account-level-badge">Level 1</span>
+          </div>
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" id="account-xp-fill" style="width: 0%"></div>
+          </div>
+          <div class="account-xp-note" id="account-xp-note">0 / 100 XP bis zum nächsten Level (+1 Item-Belohnung)</div>
+        </div>
+      </div>
+
+      <div class="account-form-group">
+        <label for="account-name-input">Trainer-Name</label>
+        <input type="text" id="account-name-input" maxlength="24" placeholder="Dein Name..." />
+      </div>
+
+      <div class="account-form-group">
+        <label>Trainer-Avatar wählen</label>
+        <div class="avatar-picker-row" id="account-avatar-picker"></div>
+      </div>
+
+      <div class="account-stats-grid">
+        <div class="account-stat-box">
+          <span class="account-stat-val" id="account-stat-completed">0</span>
+          <span class="account-stat-lbl">Erledigte Karten</span>
+        </div>
+        <div class="account-stat-box">
+          <span class="account-stat-val" id="account-stat-streak">🔥 1d</span>
+          <span class="account-stat-lbl">Tages-Streak</span>
+        </div>
+        <div class="account-stat-box">
+          <span class="account-stat-val" id="account-stat-shield">Aus</span>
+          <span class="account-stat-lbl">Streak-Schild</span>
+        </div>
+      </div>
+
+      <div class="account-backup-section">
+        <div class="account-backup-head">
+          <span class="account-backup-title">Datensicherung (JSON-Backup)</span>
+          <span class="account-backup-hint">Sichert alle Decks, Karten, Bilder &amp; Trainer-Fortschritt lokal als Datei.</span>
+        </div>
+        <div class="account-backup-actions">
+          <button type="button" class="btn-backup-export" id="btn-export-backup">⬇ Backup exportieren</button>
+          <button type="button" class="btn-backup-import" id="btn-import-backup">⬆ Backup importieren</button>
+          <input type="file" id="backup-file-input" accept=".json,application/json" hidden />
+        </div>
+        <div class="account-backup-status" id="account-backup-status" hidden aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projekt-Decks verwalten Modal -->
+  <div id="deck-modal" class="sub-modal deck-modal" hidden role="dialog" aria-modal="true" aria-labelledby="deck-modal-title">
+    <div class="sub-modal-backdrop" id="deck-backdrop"></div>
+    <div class="deck-modal-stage" id="deck-modal-stage">
+      <div class="sub-modal-card deck-modal-card">
+        <button type="button" class="inspector-close" id="deck-close" aria-label="Deck-Verwaltung schließen">✕</button>
+        <div class="sub-modal-head">
+          <div>
+            <span class="sub-modal-kicker">✦ Projekt-Decks</span>
+            <h2 id="deck-modal-title">Neues Projekt-Deck erstellen</h2>
+          </div>
+        </div>
+
+        <div class="deck-create-layout">
+          <form id="deck-create-form" class="deck-create-form" autocomplete="off">
+            <div class="input-wrap">
+              <label class="forge-field-label" for="deck-name-input">Deck-Name</label>
+              <input type="text" id="deck-name-input" placeholder="Name des Projekt-Decks..." maxlength="36" required />
+            </div>
+
+            <div class="input-wrap">
+              <label class="forge-field-label" for="deck-folder-input">Projektordner</label>
+              <div class="forge-folder-row">
+                <input type="text" id="deck-folder-input" placeholder="Ordnerpfad oder Link" maxlength="260" />
+                <button type="button" class="btn-open-folder is-empty" id="btn-deck-copy-folder" title="Ordnerpfad kopieren">📋 Kopieren</button>
+              </div>
+            </div>
+
+            <div class="deck-skb-bar">
+              <div class="deck-color-row" id="deck-color-picker" role="group" aria-label="Deck-Farbe wählen">
+                <button type="button" class="deck-color-swatch" data-color="#16a34a" style="--swatch:#16a34a" title="Grün"></button>
+                <button type="button" class="deck-color-swatch" data-color="#0284c7" style="--swatch:#0284c7" title="Blau"></button>
+                <button type="button" class="deck-color-swatch" data-color="#d97706" style="--swatch:#d97706" title="Amber"></button>
+                <button type="button" class="deck-color-swatch" data-color="#7c3aed" style="--swatch:#7c3aed" title="Violett"></button>
+                <button type="button" class="deck-color-swatch is-active" data-color="#CD1719" style="--swatch:#CD1719" title="SKB-Rot"></button>
+                <button type="button" class="deck-color-swatch" data-color="#141414" style="--swatch:#141414" title="Schwarz"></button>
+              </div>
+              <input type="file" id="deck-image-input" accept="image/*" hidden />
+              <button type="button" class="deck-bar-img-btn" id="btn-deck-pick-img" title="Eigenes Deck-Cover hochladen">
+                <span class="deck-bar-unskew">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"></circle>
+                    <path d="M21 16l-5.5-5.5L6 20"></path>
+                  </svg>
+                  <span class="deck-bar-img-label">Bild</span>
+                </span>
+              </button>
+              <button type="button" class="deck-bar-wrench-btn" id="btn-deck-crop-toggle" title="Coverbild anpassen" aria-expanded="false" aria-controls="deck-crop-drawer">
+                <span class="deck-bar-unskew">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            <div class="deck-create-actions">
+              <button type="submit" class="btn-draw-card btn-create-deck" id="btn-create-deck">✦ Deck anlegen</button>
+              <button type="button" class="btn-delete-deck" id="btn-delete-deck" hidden>🗑 Löschen</button>
+              <div class="upload-preview-chip" id="deck-preview-chip" hidden>
+                <img id="deck-preview-thumb" src="" alt="Deck-Vorschau" />
+                <button type="button" class="btn-clear-image" id="btn-deck-clear-img" title="Standard-Cover verwenden">✕</button>
+              </div>
+            </div>
+          </form>
+
+          <aside class="deck-preview-col" aria-label="Live-Deck-Vorschau">
+            <div id="deck-live-preview" class="deck-live-preview"></div>
+          </aside>
+        </div>
+      </div>
+
+      <aside id="deck-crop-drawer" class="deck-crop-drawer" aria-hidden="true" aria-label="Coverbild anpassen">
+        <div class="deck-crop-drawer-inner">
+          <div class="deck-crop-head">
+            <span class="deck-crop-title">✦ Coverbild anpassen</span>
+            <button type="button" class="inspector-close deck-crop-close" id="btn-deck-crop-close" aria-label="Coverbild-Anpassung schließen">✕</button>
+          </div>
+          <div class="deck-crop-sliders" id="deck-crop-controls">
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="deck-zoom-slider">Zoom</label>
+                <input type="range" class="skb-range" id="deck-zoom-slider" min="1" max="3" step="0.05" value="1" />
+                <span class="skb-slider-val" id="deck-zoom-val">1.0x</span>
+              </div>
+            </div>
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="deck-pan-x">L/R</label>
+                <input type="range" class="skb-range" id="deck-pan-x" min="-50" max="50" step="1" value="0" />
+                <span class="skb-slider-val" id="deck-pan-x-val">0%</span>
+              </div>
+            </div>
+            <div class="skb-slider-bar">
+              <div class="skb-slider-inner">
+                <label for="deck-pan-y">H/R</label>
+                <input type="range" class="skb-range" id="deck-pan-y" min="-50" max="50" step="1" value="0" />
+                <span class="skb-slider-val" id="deck-pan-y-val">0%</span>
+              </div>
+            </div>
+          </div>
+          <p class="deck-crop-empty-hint" id="deck-crop-empty-hint">Lade zuerst über „Bild“ ein eigenes Cover hoch.</p>
+          <div class="deck-crop-actions">
+            <button type="button" class="btn-crop-reset" id="btn-deck-fit" title="Zwischen Füllen (Cover) und Ganzes Motiv (Contain) wechseln">⤢ Füllen</button>
+            <button type="button" class="btn-crop-reset" id="btn-deck-crop-reset">↺ Reset</button>
+            <button type="button" class="btn-crop-reset is-clear" id="btn-deck-clear-img-drawer" hidden>✕ Bild entfernen</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Item-Beutel Slide-In Drawer (Pokémon Schwert/Schild-Stil) -->
+  <div id="items-modal" class="swsh-bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-pocket-label" aria-hidden="true">
+    <div class="swsh-bag-backdrop" id="items-backdrop"></div>
+    <div class="swsh-stripe-back" aria-hidden="true"></div>
+    <div class="swsh-bag-panel">
+      <div class="swsh-bg-pattern" aria-hidden="true"></div>
+      <div class="swsh-watermark-stage" id="bag-watermark-stage" aria-hidden="true">
+        <div class="swsh-watermark-rig" id="bag-watermark-rig">
+          <img class="swsh-watermark swsh-wm-layer is-closed" id="bag-wm-front-closed" src="assets/bag/watermark-closed.png" alt="" decoding="sync" />
+          <img class="swsh-watermark swsh-wm-layer is-open" id="bag-wm-front-open" src="assets/bag/watermark-open.png" alt="" decoding="sync" />
+          <img class="swsh-watermark swsh-wm-layer is-closed" id="bag-wm-side-closed" src="assets/bag/watermark-booster-closed.png" alt="" decoding="sync" />
+          <img class="swsh-watermark swsh-wm-layer is-open" id="bag-wm-side-open" src="assets/bag/watermark-booster-open.png" alt="" decoding="sync" />
+        </div>
+      </div>
+
+      <div class="swsh-top-meta">
+        <span class="swsh-xp-readout" id="bag-xp-readout">XP 0 · Lv. 1</span>
+        <span class="bag-pack-pill" id="bag-pack-pill" hidden>🎁 1 Pack</span>
+        <button type="button" class="inspector-close swsh-bag-close" id="items-close" aria-label="Beutel schließen">✕</button>
+      </div>
+
+      <div class="swsh-pocket-strip">
+        <button type="button" class="swsh-pocket-arrow" id="bag-prev-pocket" aria-label="Vorheriges Fach">◀</button>
+        <div class="swsh-pocket-tabs" id="bag-pocket-tabs">
+          <button type="button" class="bag-tab-btn is-active" data-pocket="items" title="Item-Karten">🎒</button>
+          <button type="button" class="bag-tab-btn" data-pocket="boosters" title="Booster-Packs">
+            🎁<span class="bag-tab-dot" id="bag-booster-dot" hidden></span>
+          </button>
+        </div>
+        <button type="button" class="swsh-pocket-arrow" id="bag-next-pocket" aria-label="Nächstes Fach">▶</button>
+      </div>
+
+      <div class="swsh-pocket-ribbon-wrap">
+        <span class="swsh-pocket-ribbon" id="bag-pocket-label">Items</span>
+      </div>
+
+      <div class="swsh-list-wrap">
+        <div class="swsh-list" id="bag-item-list" role="listbox" aria-label="Gegenstände im Beutel"></div>
+      </div>
+
+      <div id="item-target-picker" class="item-target-picker bag-target-picker" hidden>
+        <div class="item-target-head">
+          <strong id="item-target-title">Offene Aufgaben-Karte wählen</strong>
+          <button type="button" class="btn-target-cancel" id="btn-item-target-cancel">Abbrechen</button>
+        </div>
+        <div id="item-target-list" class="target-task-list"></div>
+      </div>
+
+      <div class="swsh-desc-zone">
+        <div class="swsh-desc-head">
+          <span class="swsh-desc-title" id="bag-preview-name">Sonderbonbon</span>
+          <div class="swsh-desc-actions">
+            <button type="button" class="btn-bag-secondary" id="bag-preview-card-btn" hidden>👁 Ansehen</button>
+            <button type="button" class="btn-bag-action" id="bag-action-btn">✦ Einsetzen</button>
+          </div>
+        </div>
+        <p class="swsh-desc-text" id="bag-preview-desc"></p>
+      </div>
+
+      <div class="swsh-bottom-bar">
+        <span><span class="swsh-key-badge">Klick</span>Auswählen</span>
+        <span><span class="swsh-key-badge">Esc</span>Zurück</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booster-Pack Aufreiß-Modal -->
+  <div id="booster-modal" class="booster-modal" hidden role="dialog" aria-modal="true" aria-label="Booster-Pack öffnen">
+    <div class="booster-backdrop" id="booster-backdrop"></div>
+    <div class="booster-stage">
+      <button type="button" class="inspector-close booster-close" id="booster-close" aria-label="Booster schließen">✕</button>
+
+      <div id="booster-pack-wrap" class="booster-pack-wrap">
+        <button type="button" class="booster-pack" id="booster-pack-btn" aria-label="Booster aufreißen">
+          <div class="booster-tear-strip">
+            <span>✂ KLICKEN ZUM AUFREISSEN</span>
+          </div>
+          <div class="booster-pack-body">
+            <span class="booster-pack-kicker">SKB · EDITION</span>
+            <div class="booster-pack-emblem">✦</div>
+            <strong class="booster-pack-title">DAILY ITEM BOOSTER</strong>
+            <span class="booster-pack-sub">Enthält 3 TCG Item-Karten</span>
+          </div>
+        </button>
+        <p class="booster-stage-hint">Klicke auf das Booster-Pack, um es aufzureißen!</p>
+      </div>
+
+      <div id="booster-flash" class="booster-flash" aria-hidden="true"></div>
+
+      <div id="booster-reveal-area" class="booster-reveal-area" hidden>
+        <div class="booster-reveal-head">
+          <h3>Dein Pull · Klicke die Karten zum Umdrehen!</h3>
+        </div>
+        <div id="booster-cards-grid" class="booster-reveal-grid"></div>
+        <div class="booster-reveal-actions">
+          <button type="button" class="btn-bag-action" id="btn-reveal-all">✦ Alle aufdecken</button>
+          <button type="button" class="btn-booster-done" id="btn-booster-done" hidden>✓ In Beutel übernehmen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="energy-pop-overlay" class="energy-pop-overlay" hidden aria-live="polite">
+    <div class="energy-pop-inner">
+      <div id="energy-pop-card-slot" class="energy-pop-card-slot"></div>
+      <div class="energy-pop-copy">
+        <div id="energy-pop-reward" class="energy-pop-reward">+25 XP</div>
+        <p id="energy-pop-note" class="energy-pop-note">Ausreichend zu trinken hält deinen Fokus scharf, beugt Müdigkeit vor und gibt dir neue Energie für deine Aufgaben – dafür gibt’s direkt Extra-Punkte auf dein Konto.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="shortcuts-modal" class="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+    <div class="shortcuts-modal-backdrop" id="shortcuts-modal-backdrop"></div>
+    <div class="shortcuts-modal-card">
+      <header class="shortcuts-modal-header">
+        <div class="shortcuts-modal-title-wrap">
+          <span class="shortcuts-title-dot" aria-hidden="true"></span>
+          <h2 id="shortcuts-modal-title" class="shortcuts-modal-title">Tastenkürzel</h2>
+        </div>
+        <button type="button" class="shortcuts-modal-close" id="btn-shortcuts-close" aria-label="Tastenkürzel schließen">✕</button>
+      </header>
+      <div class="shortcuts-modal-body">
+        <div class="shortcuts-keyboard-stage" id="shortcuts-keyboard-stage"></div>
+        <div class="shortcuts-legend" id="shortcuts-legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="excel-import-modal" class="excel-import-modal" hidden role="dialog" aria-modal="true" aria-labelledby="excel-import-title">
+    <div class="excel-import-backdrop" id="excel-import-backdrop"></div>
+    <div class="excel-import-card">
+      <header class="excel-import-header">
+        <div class="excel-import-title-wrap">
+          <h2 id="excel-import-title" class="excel-import-title">📥 Karten-Import</h2>
+          <span class="excel-import-filename" id="excel-import-filename"></span>
+        </div>
+        <button type="button" class="shortcuts-modal-close" id="btn-excel-import-close" aria-label="Import schließen">✕</button>
+      </header>
+
+      <div class="excel-import-options">
+        <label class="excel-import-opt">
+          <span>Ziel-Deck</span>
+          <select id="excel-import-deck"></select>
+        </label>
+        <label class="excel-import-opt">
+          <span>Datum nutzen als</span>
+          <select id="excel-import-date-mode">
+            <option value="due">Deadline</option>
+            <option value="created" selected>Erstelldatum</option>
+            <option value="ignore">Ignorieren</option>
+          </select>
+        </label>
+        <label class="excel-import-check">
+          <input type="checkbox" id="excel-import-smart-split" checked />
+          <span>Titel kürzen &amp; Unterpunkte bilden</span>
+        </label>
+        <label class="excel-import-check">
+          <input type="checkbox" id="excel-import-include-done" checked />
+          <span>Erledigte / abgelegte direkt in den Binder</span>
+        </label>
+      </div>
+
+      <div class="excel-import-list" id="excel-import-list"></div>
+
+      <footer class="excel-import-footer">
+        <span class="excel-import-summary" id="excel-import-summary">0 Karten ausgewählt</span>
+        <div class="excel-import-actions">
+          <button type="button" class="btn-excel-cancel" id="btn-excel-import-cancel">Abbrechen</button>
+          <button type="button" class="btn-forge-submit btn-excel-confirm" id="btn-excel-import-confirm">✦ Karten importieren</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Backup-Wiederherstellung Bestätigungsdialog -->
+  <div class="backup-modal" id="backup-restore-modal" hidden role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="backup-modal-backdrop" id="backup-modal-backdrop"></div>
+    <div class="backup-modal-card">
+      <div class="backup-modal-head">
+        <div>
+          <span class="backup-modal-kicker">Backup wiederherstellen</span>
+          <h3 class="backup-modal-title" id="backup-modal-title">Stand aus Datei laden?</h3>
+        </div>
+        <button type="button" class="tutorial-close-btn" id="btn-backup-modal-close" aria-label="Schließen">✕</button>
+      </div>
+      <p class="backup-modal-file" id="backup-modal-file"></p>
+      <div class="backup-modal-stats" id="backup-modal-stats"></div>
+      <p class="backup-modal-warn">Der aktuelle Stand in diesem Browser wird vollständig durch dieses Backup ersetzt.</p>
+      <div class="backup-modal-actions">
+        <button type="button" class="btn-excel-cancel" id="btn-backup-cancel">Abbrechen</button>
+        <button type="button" class="btn-forge-submit btn-excel-confirm" id="btn-backup-confirm">📂 Jetzt wiederherstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Interaktives Bürohund-Tutorial -->
+  <div class="tutorial-overlay" id="tutorial-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="tutorial-backdrop" id="tutorial-backdrop"></div>
+    <div class="tutorial-spotlight" id="tutorial-spotlight" hidden></div>
+    <div class="tutorial-stage is-side-left" id="tutorial-stage">
+      <div class="tutorial-dog-wrap" id="tutorial-dog-wrap" aria-hidden="true">
+        <img class="tutorial-dog-img" id="tutorial-dog-img" src="assets/tutorial/hund-1.png" alt="Bürohund Begleiter" draggable="false" />
+      </div>
+      <div class="tutorial-bubble" id="tutorial-bubble">
+        <svg class="tutorial-bubble-tail" viewBox="0 0 34 28" fill="none" aria-hidden="true">
+          <path d="M0 0C6 10 18 16 33 17C20 22 10 24 0 27V0Z" fill="#ffffff" />
+        </svg>
+        <div class="tutorial-bubble-top">
+          <span class="tutorial-step-badge" id="tutorial-step-badge">1/8</span>
+          <button type="button" class="tutorial-close-btn" id="btn-tutorial-close" title="Tutorial beenden (Esc)" aria-label="Tutorial schließen">✕</button>
+        </div>
+        <h3 class="tutorial-title" id="tutorial-title"></h3>
+        <p class="tutorial-text" id="tutorial-text"></p>
+        <div class="tutorial-footer">
+          <div class="tutorial-dots" id="tutorial-dots" aria-hidden="true"></div>
+          <div class="tutorial-actions">
+            <button type="button" class="tutorial-nav-circle" id="btn-tutorial-prev" title="Zurück" aria-label="Vorheriger Schritt">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="tutorial-nav-circle" id="btn-tutorial-next" title="Weiter" aria-label="Nächster Schritt">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="progression.js"></script>
+  <script src="excel-import.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

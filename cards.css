@@ -1,0 +1,1422 @@
+/* =========================================================
+   PokéTask · Pocket Orga — Karten-Layout (Bild 1) + SKB Foil (Bild 2 & 3)
+   ========================================================= */
+
+.poke-card-wrap {
+  perspective: 1100px;
+  position: relative;
+}
+
+.poke-card-wrap.is-entering {
+  animation: pack-reveal 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pack-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.76) rotateY(-180deg) rotateZ(-4deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.02) rotateY(6deg) rotateZ(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg);
+  }
+}
+
+.poke-card {
+  --s: 1;
+  --seam-angle: -4.8deg;
+  --motif-bg-top: #b31514;
+  --motif-bg-mid: #9e1312;
+  --motif-bg-bot: #7a0e0d;
+  --motif-edge-a: #a91512;
+  --motif-edge-b: #ca1618;
+  --motif-accent: #dc2626;
+  --motif-glow: hsl(2, 90%, 62%);
+  --motif-frame-tint: rgba(203, 22, 24, 0.2);
+  --el-accent: var(--motif-accent);
+  --card-radius: calc(19px * var(--s));
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.718;
+  border-radius: calc(19px * var(--s));
+  transform-style: preserve-3d;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Im 5x10 Grid liegen Karten flach im Slot und heben sich erst beim Hover entgegen */
+.card-grid .poke-card {
+  transform: translate3d(0, 0, 0);
+}
+
+.card-grid .poke-card .card__rotator {
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.09);
+}
+
+.card-grid .poke-card-wrap:hover .poke-card,
+.card-grid .poke-card.interacting {
+  z-index: 30;
+  transform: translate3d(0, -10px, 0);
+}
+
+.card-grid .poke-card-wrap:hover .poke-card .card__rotator,
+.card-grid .poke-card.interacting .card__rotator {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 18px 34px -8px rgba(15, 23, 42, 0.42);
+}
+
+.poke-card-wrap:hover .poke-card,
+.poke-card.interacting {
+  z-index: 30;
+}
+
+/* Bild 1: Äußerer kühl-silberner Metallrahmen (~3% Breite, feine weiße Haarlinie) */
+.card-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: calc(9px * var(--s));
+  border-radius: calc(19px * var(--s));
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(145deg, var(--motif-frame-tint), rgba(255, 255, 255, 0.08) 55%, var(--motif-frame-tint)),
+    linear-gradient(145deg, #f1f4f7 0%, #dae0e7 28%, #c1cad6 64%, #ced7e3 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.96),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.poke-card[data-element="grafik"] { --cat-frame-color: #813EA7; }
+.poke-card[data-element="web"]    { --cat-frame-color: #C49222; }
+.poke-card[data-element="print"]  { --cat-frame-color: #608B20; }
+.poke-card[data-element="orga"]   { --cat-frame-color: #3E79B5; }
+
+.poke-card[data-element]:not(.is-energy-card) .card-frame {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--cat-frame-color) 14%, #f4f6f9) 0%,
+    color-mix(in srgb, var(--cat-frame-color) 24%, #dce2ea) 32%,
+    color-mix(in srgb, var(--cat-frame-color) 28%, #c2cbd7) 68%,
+    color-mix(in srgb, var(--cat-frame-color) 18%, #e2e8f0) 100%
+  );
+}
+
+/* Optionaler Kategorie-Verlauf auf Karten (über Zahnrad-Menü umschaltbar) */
+body.is-card-category-gradient .poke-card[data-element="grafik"]:not(.is-energy-card) {
+  --motif-bg-top: #743298 !important;
+  --motif-bg-mid: #642885 !important;
+  --motif-bg-bot: #4b1d65 !important;
+  --motif-edge-a: #642885 !important;
+  --motif-edge-b: #9347bd !important;
+  --motif-accent: #813ea7 !important;
+}
+
+body.is-card-category-gradient .poke-card[data-element="web"]:not(.is-energy-card) {
+  --motif-bg-top: #b88518 !important;
+  --motif-bg-mid: #9e7110 !important;
+  --motif-bg-bot: #76530a !important;
+  --motif-edge-a: #9e7110 !important;
+  --motif-edge-b: #d9a62e !important;
+  --motif-accent: #c49222 !important;
+}
+
+body.is-card-category-gradient .poke-card[data-element="print"]:not(.is-energy-card) {
+  --motif-bg-top: #557d1a !important;
+  --motif-bg-mid: #466b12 !important;
+  --motif-bg-bot: #334f0c !important;
+  --motif-edge-a: #466b12 !important;
+  --motif-edge-b: #74a62a !important;
+  --motif-accent: #608b20 !important;
+}
+
+body.is-card-category-gradient .poke-card[data-element="orga"]:not(.is-energy-card) {
+  --motif-bg-top: #346ca6 !important;
+  --motif-bg-mid: #29598d !important;
+  --motif-bg-bot: #1d4169 !important;
+  --motif-edge-a: #29598d !important;
+  --motif-edge-b: #4b8fd1 !important;
+  --motif-accent: #3e79b5 !important;
+}
+
+body.is-card-category-gradient .poke-card[data-element]:not(.is-energy-card) .skb-red-overlay {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--motif-bg-bot) 38%, transparent) 0%,
+    color-mix(in srgb, var(--cat-frame-color) 10%, transparent) 52%,
+    color-mix(in srgb, var(--motif-edge-b) 28%, transparent) 100%
+  );
+}
+
+body.is-card-category-gradient .poke-card[data-element="grafik"]:not(.is-energy-card) .is-custom-img {
+  filter: url(#cat-duotone-grafik);
+}
+
+body.is-card-category-gradient .poke-card[data-element="web"]:not(.is-energy-card) .is-custom-img {
+  filter: url(#cat-duotone-web);
+}
+
+body.is-card-category-gradient .poke-card[data-element="print"]:not(.is-energy-card) .is-custom-img {
+  filter: url(#cat-duotone-print);
+}
+
+body.is-card-category-gradient .poke-card[data-element="orga"]:not(.is-energy-card) .is-custom-img {
+  filter: url(#cat-duotone-orga);
+}
+
+/* Innerer Kartenkörper (radius ~8px) */
+.card-inner {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border-radius: calc(9px * var(--s));
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* =========================================================
+   Bild 1: Oberer Artwork-Bereich (41%) + B&W-Fade (max. 50% Gesamthöhe)
+   ========================================================= */
+.custom-bw-continuation {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 50%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.9) 74%,
+    rgba(0, 0, 0, 0.4) 88%,
+    rgba(0, 0, 0, 0) 99%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.9) 74%,
+    rgba(0, 0, 0, 0.4) 88%,
+    rgba(0, 0, 0, 0) 99%
+  );
+}
+
+.custom-bw-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  filter: grayscale(100%) contrast(1.06) brightness(1.3);
+  opacity: 0.36;
+}
+
+.custom-bw-img.fit-contain {
+  object-fit: contain;
+  object-position: center;
+  padding: 14px 10px;
+}
+
+.card-art-zone {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 45%;
+  min-height: 0;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.card-art-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  transform-origin: left bottom;
+  transform: translateY(-55%) skewY(var(--seam-angle));
+  background: linear-gradient(115deg, var(--motif-edge-a) 0%, var(--motif-edge-b) 100%);
+}
+
+.card-art-unskew {
+  position: absolute;
+  inset: 0;
+  transform-origin: left bottom;
+  transform: skewY(calc(-1 * var(--seam-angle))) translateY(55%);
+}
+
+.card-art-img {
+  width: 100%;
+  height: 50%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.card-art-img.fit-contain {
+  height: 50%;
+  object-fit: contain;
+  object-position: center;
+  padding: 14px 10px;
+}
+
+.card-art-img.is-default-img {
+  height: 45%;
+  object-fit: contain;
+  object-position: center 54%;
+  padding: 24px 14px 16px;
+}
+
+/* =========================================================
+   SKB Default-Logos: Weiß (niedrige Rarität) & Bunt + Glitzer (Rare+)
+   ========================================================= */
+.skb-logo-stage {
+  position: relative;
+  width: 100%;
+  height: 45%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(26px * var(--s)) calc(18px * var(--s)) calc(12px * var(--s));
+}
+
+.poke-card.is-fullart .skb-logo-stage {
+  height: 43%;
+  padding: calc(28px * var(--s)) calc(18px * var(--s)) calc(16px * var(--s));
+}
+
+.skb-logo-box,
+.skb-glitter-logo-wrap {
+  position: relative;
+  z-index: 2;
+  width: 68%;
+  aspect-ratio: 2.5 / 1;
+}
+
+.skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 -0.8px 0 rgba(255, 255, 255, 0.92))
+    drop-shadow(0 2.5px 4px rgba(68, 4, 4, 0.56))
+    drop-shadow(0 0 12px rgba(255, 255, 255, 0.24));
+  transition: filter 0.28s ease;
+}
+
+.poke-card.rarity-4 .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 -0.8px 0 rgba(255, 255, 255, 0.96))
+    drop-shadow(0 3px 5px rgba(55, 4, 4, 0.6))
+    drop-shadow(0 0 16px rgba(255, 255, 255, 0.34));
+}
+
+.poke-card.rarity-6 .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 -0.8px 0 rgba(255, 253, 240, 0.96))
+    drop-shadow(0 3px 5px rgba(68, 12, 4, 0.58))
+    drop-shadow(0 0 16px rgba(253, 224, 71, 0.42));
+}
+
+.poke-card:hover .skb-glitter-logo-wrap,
+.poke-card.interacting .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.4));
+}
+
+.skb-logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+/* Geprägtes Silber-/Platin-/Perlmutt-/Champagner-Finish im Standbild (strikt auf die Buchstaben maskiert) */
+.skb-glitter-logo-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  -webkit-mask-image: var(--skb-logo-mask);
+  mask-image: var(--skb-logo-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  background: linear-gradient(
+    125deg,
+    #ffffff 0%,
+    #cbd5e1 22%,
+    #ffffff 42%,
+    #94a3b8 56%,
+    #f8fafc 74%,
+    #cbd5e1 100%
+  );
+  opacity: calc(1 - var(--card-opacity, 0) * 0.9);
+  transition: opacity 0.28s ease;
+}
+
+.poke-card.rarity-4 .skb-glitter-logo-wrap::before {
+  background: linear-gradient(
+    122deg,
+    #ffffff 0%,
+    #94a3b8 20%,
+    #ffffff 38%,
+    #64748b 52%,
+    #ffffff 68%,
+    #cbd5e1 86%,
+    #ffffff 100%
+  );
+}
+
+.poke-card.rarity-5 .skb-glitter-logo-wrap::before {
+  background: linear-gradient(
+    122deg,
+    #f472b6 0%,
+    #fde047 18%,
+    #6ee7b7 35%,
+    #ffffff 48%,
+    #38bdf8 62%,
+    #c084fc 80%,
+    #f9a8d4 100%
+  );
+  opacity: 1;
+}
+
+.poke-card.rarity-6 .skb-glitter-logo-wrap::before {
+  background: linear-gradient(
+    125deg,
+    #fffdf5 0%,
+    #fde68a 22%,
+    #ffffff 40%,
+    #f59e0b 56%,
+    #fef3c7 74%,
+    #d97706 100%
+  );
+}
+
+.skb-logo-color-hover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--card-opacity, 0);
+  transition: opacity 0.28s ease;
+}
+
+/* Glitzer- & Holo-Schicht strikt auf die bunten SKB-Buchstaben maskiert (in Originalfarben) */
+.skb-logo-holo,
+.skb-logo-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--skb-logo-mask);
+  mask-image: var(--skb-logo-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.skb-logo-holo {
+  z-index: 3;
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.12) 32%,
+      transparent 62%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 36%,
+      rgba(255, 255, 255, 0.22) 45%,
+      rgba(255, 255, 255, 0.78) 50%,
+      rgba(255, 255, 255, 0.22) 55%,
+      transparent 64%
+    );
+  background-size: 100% 100%, 240% 240%;
+  background-position:
+    center,
+    calc(50% + (var(--background-x, 50%) - 50%) * 2.4) calc(50% + (var(--background-y, 50%) - 50%) * 2.4);
+  mix-blend-mode: overlay;
+  opacity: calc(var(--card-opacity, 0) * 0.92);
+  transition: opacity 0.28s ease;
+}
+
+.skb-logo-sparkles {
+  z-index: 4;
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      #ffffff 0%,
+      rgba(255, 255, 255, 0.55) 28%,
+      transparent 65%
+    ),
+    url("assets/holo/glitter.png");
+  background-blend-mode: multiply;
+  background-size: 100% 100%, 40px 40px;
+  background-position:
+    center,
+    calc(var(--pointer-x, 50%) * 0.45) calc(var(--pointer-y, 50%) * 0.45);
+  mix-blend-mode: screen;
+  filter: grayscale(1) contrast(2.1) brightness(1.35);
+  opacity: calc(var(--card-opacity, 0) * 0.95);
+  transition: opacity 0.28s ease;
+}
+
+.poke-card.rarity-5 .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 -0.8px 0 rgba(255, 255, 255, 0.96))
+    drop-shadow(0 3px 5px rgba(55, 4, 24, 0.56))
+    drop-shadow(0 0 16px rgba(165, 243, 252, 0.48));
+}
+
+.poke-card.rarity-5 .skb-logo-color-hover {
+  opacity: 0;
+}
+
+.poke-card.rarity-5:hover .skb-glitter-logo-wrap,
+.poke-card.rarity-5.interacting .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 3px 8px rgba(40, 8, 42, 0.58))
+    drop-shadow(0 0 18px rgba(165, 243, 252, 0.72));
+}
+
+.poke-card.rarity-5 .skb-logo-holo {
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(165, 243, 252, 0.45) 32%,
+      transparent 64%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 16%,
+      rgba(244, 114, 182, 0.75) 30%,
+      rgba(253, 224, 71, 0.78) 42%,
+      rgba(255, 255, 255, 0.96) 50%,
+      rgba(56, 189, 248, 0.78) 60%,
+      rgba(192, 132, 252, 0.75) 72%,
+      transparent 86%
+    );
+  mix-blend-mode: color-dodge;
+  opacity: calc(var(--card-opacity, 0) * 0.95);
+}
+
+.poke-card.rarity-5 .skb-logo-sparkles {
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      #ffffff 0%,
+      rgba(196, 181, 253, 0.72) 34%,
+      transparent 68%
+    ),
+    url("assets/holo/glitter.png");
+  filter: saturate(2.2) contrast(2.1) brightness(1.35);
+  opacity: var(--card-opacity, 0);
+}
+
+.poke-card.rarity-6 .skb-glitter-logo-wrap::before {
+  opacity: 1;
+}
+
+.poke-card.rarity-6 .skb-logo-color-hover {
+  opacity: 0;
+}
+
+.poke-card.rarity-6:hover .skb-glitter-logo-wrap,
+.poke-card.rarity-6.interacting .skb-glitter-logo-wrap {
+  filter:
+    drop-shadow(0 3px 8px rgba(68, 12, 4, 0.58))
+    drop-shadow(0 0 18px rgba(253, 224, 71, 0.72));
+}
+
+.poke-card.rarity-6 .skb-logo-holo {
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255, 251, 235, 0.92) 0%,
+      rgba(253, 224, 71, 0.45) 32%,
+      transparent 64%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 30%,
+      rgba(245, 158, 11, 0.55) 42%,
+      rgba(255, 251, 235, 0.98) 50%,
+      rgba(253, 224, 71, 0.72) 58%,
+      transparent 70%
+    );
+  mix-blend-mode: color-dodge;
+  opacity: calc(var(--card-opacity, 0) * 0.95);
+}
+
+.poke-card.rarity-6 .skb-logo-sparkles {
+  background-image:
+    radial-gradient(
+      circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      #fffbeb 0%,
+      rgba(253, 224, 71, 0.65) 32%,
+      transparent 68%
+    ),
+    url("assets/holo/glitter.png");
+  filter: sepia(1) saturate(3.4) hue-rotate(6deg) contrast(2.1) brightness(1.38);
+  opacity: var(--card-opacity, 0);
+}
+
+.poke-card:not(.interacting):not(.is-spring-active) .skb-logo-sparkles {
+  visibility: hidden;
+}
+
+/* Automatischer SKB-Rot-Verlauf + synchroner Zoom & Versatz für eigene Bilder */
+.is-custom-img {
+  filter: url(#skb-red-duotone);
+}
+
+.card-art-img.is-custom-img,
+.custom-bw-img,
+.fullart-img.is-custom-img {
+  transform: translate(var(--img-x, 0%), var(--img-y, 0%)) scale(var(--img-zoom, 1));
+  transform-origin: center center;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.inspector-card-slot .poke-card.can-pan {
+  cursor: grab;
+}
+
+.inspector-card-slot .poke-card.can-pan.is-panning {
+  cursor: grabbing;
+}
+
+.skb-red-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgba(92, 14, 10, 0.34) 0%,
+    rgba(180, 21, 19, 0.08) 52%,
+    rgba(220, 24, 28, 0.26) 100%
+  );
+}
+
+/* Top-Overlay Pills im Bild (PHASE 1 links, KP + Typ rechts) */
+.art-top-bar {
+  position: absolute;
+  top: calc(9px * var(--s));
+  left: calc(9px * var(--s));
+  right: calc(9px * var(--s));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6px * var(--s));
+  pointer-events: none;
+}
+
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  height: calc(19px * var(--s));
+  padding: 0 calc(10px * var(--s));
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #000000;
+  font-size: calc(0.58rem * var(--s));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.kp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--s));
+  height: calc(19px * var(--s));
+  padding: 0 calc(8px * var(--s));
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  font-size: calc(0.58rem * var(--s));
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.kp-pill .kp-val {
+  font-size: calc(0.66rem * var(--s));
+}
+
+.kp-pill.is-icon-only {
+  margin-left: auto;
+  width: calc(22px * var(--s));
+  height: calc(22px * var(--s));
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kp-pill.is-icon-only .card-type-orb {
+  width: calc(20px * var(--s));
+  height: calc(20px * var(--s));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+.card-type-orb {
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.double-xp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3px * var(--s));
+  padding: calc(2px * var(--s)) calc(7px * var(--s));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+  color: #451a03;
+  font-size: calc(0.56rem * var(--s));
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
+}
+
+/* =========================================================
+   Bild 1: Schräger schwarzer Titel-Balken (gleiche Steigung + dynamische Breite)
+   ========================================================= */
+.title-banner-wrap {
+  position: relative;
+  z-index: 6;
+  height: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.title-banner {
+  position: relative;
+  top: -1px;
+  left: -2px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(92% + 2px);
+  min-width: calc(64px * var(--s));
+  height: calc(30px * var(--s));
+  padding: 0 calc(18px * var(--s)) 0 calc(13px * var(--s));
+  background: #000000;
+  transform-origin: left top;
+  transform: skewY(var(--seam-angle));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px * var(--s)) 100%, 0 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+
+.banner-title-text {
+  margin: 0;
+  max-width: 100%;
+  color: #ffffff;
+  font-size: calc(0.62rem * var(--s));
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   Bild 1 + 2 + 3: Weiße untere Kartenfläche mit kreisförmigem
+   Hover-Spotlight & roten SKB-Foil-Konturen
+   ========================================================= */
+.lower-body {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+  padding: calc(36px * var(--s)) calc(10px * var(--s)) calc(7px * var(--s));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(4px * var(--s));
+  overflow: hidden;
+}
+
+/* Vollflächiges Foil-Overlay in .card-inner — reicht lückenlos bis ans schräge Bild,
+   wird nur beim Hover rund um den Mauszeiger im Kreisverlauf sichtbar */
+.skb-reverse-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(
+    circle 145px at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.78) 34%,
+    rgba(0, 0, 0, 0.25) 68%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: radial-gradient(
+    circle 145px at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.78) 34%,
+    rgba(0, 0, 0, 0.25) 68%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.poke-card:not([data-rarity="common"]) .skb-reverse-foil {
+  opacity: var(--card-opacity, 0);
+}
+
+.skb-foil-cells,
+.skb-foil-lines {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-size: 33.3334% auto;
+  mask-size: 33.3334% auto;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-position: left top;
+  mask-position: left top;
+}
+
+/* Monochrome rote SKB-Chevron-Zellen */
+.skb-foil-cells {
+  -webkit-mask-image: var(--skb-foil-cells-mask);
+  mask-image: var(--skb-foil-cells-mask);
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(220, 38, 38, 0.22) 0%,
+    rgba(185, 22, 21, 0.11) 55%,
+    rgba(169, 21, 18, 0.04) 100%
+  );
+}
+
+/* Monochrome rote SKB- & Chevron-Konturen */
+.skb-foil-lines {
+  -webkit-mask-image: var(--skb-foil-lines-mask);
+  mask-image: var(--skb-foil-lines-mask);
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(220, 30, 23, 0.88) 0%,
+    rgba(185, 22, 21, 0.68) 45%,
+    rgba(169, 21, 18, 0.48) 100%
+  );
+}
+
+.poke-card[data-rarity="reverse holo"] .skb-foil-cells {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(220, 38, 38, 0.28) 0%,
+    rgba(185, 22, 21, 0.14) 55%,
+    rgba(169, 21, 18, 0.05) 100%
+  );
+}
+
+.poke-card[data-rarity="reverse holo"] .skb-foil-lines {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(225, 28, 24, 0.94) 0%,
+    rgba(185, 22, 21, 0.76) 48%,
+    rgba(169, 21, 18, 0.56) 100%
+  );
+}
+
+/* Inhalt auf der weißen Fläche */
+.lower-content {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(5px * var(--s));
+}
+
+.summary-line {
+  margin: 0;
+  font-size: calc(0.62rem * var(--s));
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ability-box {
+  background: rgba(255, 255, 255, 0.36);
+  border-radius: calc(7px * var(--s));
+  padding: calc(4px * var(--s)) calc(7px * var(--s));
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.ability-head {
+  display: flex;
+  align-items: center;
+  gap: calc(5px * var(--s));
+  margin-bottom: calc(1px * var(--s));
+}
+
+.ability-pill {
+  font-size: calc(0.5rem * var(--s));
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #dc2626, #f97316);
+  padding: calc(1px * var(--s)) calc(6px * var(--s));
+  border-radius: 999px;
+}
+
+.ability-name { font-size: calc(0.65rem * var(--s)); font-weight: 800; color: #991b1b; }
+.ability-desc { margin: 0; font-size: calc(0.58rem * var(--s)); line-height: 1.22; color: #334155; font-weight: 600; }
+
+.moves-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--s));
+}
+
+.move-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(6px * var(--s));
+  padding: calc(3px * var(--s)) calc(2px * var(--s));
+  border-radius: calc(6px * var(--s));
+  background: transparent;
+  border: none;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.move-row:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.move-row.is-done {
+  opacity: 0.65;
+  background: transparent;
+}
+
+.move-row.is-done .move-title {
+  text-decoration: line-through;
+  color: #047857;
+}
+
+.move-left {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(6px * var(--s));
+  min-width: 0;
+  flex: 1;
+}
+
+.move-check-btn {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  width: calc(15px * var(--s));
+  height: calc(15px * var(--s));
+  margin-top: calc(1px * var(--s));
+  border-radius: 50%;
+  border: calc(1.5px * var(--s)) solid var(--el-accent);
+  background: #ffffff;
+  color: #ffffff;
+  font-size: calc(0.56rem * var(--s));
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.move-row.is-done .move-check-btn {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.move-copy { min-width: 0; }
+.move-title { display: block; font-size: calc(0.68rem * var(--s)); font-weight: 800; color: #0f172a; line-height: 1.15; }
+.move-desc { display: block; font-size: calc(0.57rem * var(--s)); font-weight: 600; color: #475569; line-height: 1.2; }
+.move-power { flex-shrink: 0; font-size: calc(0.72rem * var(--s)); font-weight: 900; color: #0f172a; }
+
+.card-footer {
+  position: relative;
+  z-index: 4;
+  margin-top: auto;
+  padding-top: calc(4px * var(--s));
+  border-top: 1px solid rgba(15, 23, 42, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(0.54rem * var(--s));
+  font-weight: 700;
+  color: #334155;
+  gap: calc(4px * var(--s));
+}
+
+.footer-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--s));
+}
+
+.card-due-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3px * var(--s));
+  padding: calc(1.5px * var(--s)) calc(6px * var(--s));
+  border-radius: calc(4px * var(--s));
+  font-size: calc(8.2px * var(--s));
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.card-due-badge.is-overdue {
+  background: #CD1719;
+  color: #ffffff;
+}
+
+.card-due-badge.is-today {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.card-due-badge.is-soon {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.card-due-badge.is-upcoming {
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
+}
+
+.card-due-badge.is-done {
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+}
+
+.rarity-stars {
+  font-size: calc(0.62rem * var(--s));
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #0f172a;
+}
+
+.done-ribbon {
+  position: absolute;
+  top: calc(14px * var(--s));
+  right: calc(-28px * var(--s));
+  z-index: 12;
+  transform: rotate(35deg);
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: calc(0.58rem * var(--s));
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: calc(3px * var(--s)) calc(32px * var(--s));
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.4);
+  pointer-events: none;
+}
+
+/* =========================================================
+   STUFEN 6–9 — Ganzflächige rote Full-Art-Karten
+   (Gesamte Fläche in SKB-Rot, Namensschild bleibt unverändert)
+   ========================================================= */
+.poke-card.is-fullart .card-inner {
+  background: linear-gradient(115deg, var(--motif-edge-a) 0%, var(--motif-edge-b) 100%);
+}
+
+.fullart-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(115deg, var(--motif-edge-a) 0%, var(--motif-edge-b) 100%);
+}
+
+.fullart-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.fullart-img.fit-contain,
+.fullart-img.is-default-img {
+  object-fit: contain;
+  object-position: center 22%;
+  padding: 28px 12px 130px;
+}
+
+.poke-card.is-fullart .card-art-zone {
+  background: transparent;
+  clip-path: none;
+}
+
+.poke-card.is-fullart .art-top-bar {
+  top: calc(9px * var(--s));
+  left: 0;
+  right: calc(9px * var(--s));
+  padding: 0;
+  align-items: flex-start;
+  gap: calc(6px * var(--s));
+}
+
+.fullart-top-banner {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 64%;
+  min-width: calc(60px * var(--s));
+  height: calc(26px * var(--s));
+  padding: 0 calc(15px * var(--s)) 0 calc(11px * var(--s));
+  background: #000000;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px * var(--s)) 100%, 0 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32);
+}
+
+.poke-card.is-fullart .lower-body {
+  z-index: auto;
+  background: transparent;
+  overflow: visible;
+  padding-top: calc(22px * var(--s));
+}
+
+.poke-card.is-fullart .skb-reverse-foil {
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  transform: none;
+  opacity: calc(var(--card-opacity, 0) * 0.78);
+}
+
+.poke-card.is-fullart .skb-foil-cells {
+  opacity: 0;
+}
+
+.poke-card.is-fullart .skb-foil-lines {
+  -webkit-mask-image: var(--skb-hook-pattern-mask);
+  mask-image: var(--skb-hook-pattern-mask);
+  -webkit-mask-size: 50% auto;
+  mask-size: 50% auto;
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.34) 45%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+
+.poke-card.rarity-6 .skb-reverse-foil {
+  opacity: calc(var(--card-opacity, 0) * 0.95);
+}
+
+.poke-card.rarity-6 .skb-foil-lines {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(255, 251, 235, 0.96) 0%,
+    rgba(253, 224, 71, 0.84) 36%,
+    rgba(245, 158, 11, 0.62) 72%,
+    rgba(217, 119, 6, 0.34) 100%
+  );
+  filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.55));
+}
+
+.poke-card.is-fullart .lower-content {
+  z-index: 5;
+}
+
+.poke-card.is-fullart .summary-line {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.poke-card.is-fullart .ability-box {
+  background: rgba(15, 23, 42, 0.56);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.poke-card.is-fullart .ability-name {
+  color: #ffffff;
+}
+
+.poke-card.is-fullart .ability-desc {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.poke-card.is-fullart .move-row {
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+  padding: calc(3px * var(--s)) calc(2px * var(--s));
+  border-radius: calc(6px * var(--s));
+}
+
+.poke-card.is-fullart .move-row:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.poke-card.is-fullart .move-row.is-done {
+  background: transparent;
+  border: none;
+  opacity: 0.72;
+}
+
+.poke-card.is-fullart .move-title,
+.poke-card.is-fullart .move-power {
+  color: #000000;
+  -webkit-text-stroke: calc(2.4px * var(--s)) #ffffff;
+  paint-order: stroke fill;
+  font-weight: 900;
+}
+
+.poke-card.is-fullart .move-desc {
+  color: #000000;
+  -webkit-text-stroke: calc(1.8px * var(--s)) #ffffff;
+  paint-order: stroke fill;
+  font-weight: 700;
+}
+
+.poke-card.is-fullart .move-row.is-done .move-title {
+  color: #064e3b;
+  -webkit-text-stroke: calc(2.2px * var(--s)) #ffffff;
+  paint-order: stroke fill;
+}
+
+.poke-card.is-fullart .move-check-btn {
+  border-color: #ffffff;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.poke-card.is-fullart .card-footer {
+  border-top-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.poke-card.is-fullart .rarity-stars {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.poke-card.is-fullart .card-due-badge.is-upcoming,
+.poke-card.is-fullart .card-due-badge.is-done {
+  background: rgba(15, 23, 42, 0.52);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.poke-card.is-fullart .card-due-badge.is-soon {
+  background: rgba(217, 119, 6, 0.85);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Rahmen-Abstufungen Stufen 4–6 */
+.poke-card.rarity-4 .card-frame {
+  padding: calc(8px * var(--s));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cat-frame-color, #64748b) 14%, #f8fafc) 0%,
+    color-mix(in srgb, var(--cat-frame-color, #64748b) 28%, #cbd5e1) 35%,
+    color-mix(in srgb, var(--cat-frame-color, #64748b) 18%, #e8eff7) 68%,
+    color-mix(in srgb, var(--cat-frame-color, #64748b) 30%, #b8c4d4) 100%
+  );
+}
+
+/* 5. Rainbow Rare — Prismatischer Pastell-Swirl-Rand */
+.poke-card.rarity-5 .card-frame {
+  padding: calc(8px * var(--s));
+  background-image:
+    conic-gradient(
+      from 45deg at 50% 50%,
+      #f9a8d4 0deg,
+      #a5f3fc 52deg,
+      #bbf7d0 108deg,
+      #fde68a 162deg,
+      #e9d5ff 216deg,
+      #93c5fd 270deg,
+      #fbcfe8 320deg,
+      #f9a8d4 360deg
+    );
+}
+
+/* 6. Secret Rare Gold — Metallischer Gold-Foil-Rahmen */
+.poke-card.rarity-6 .card-frame {
+  padding: calc(8px * var(--s));
+  background: linear-gradient(
+    135deg,
+    #b45309 0%,
+    #fde047 22%,
+    #f59e0b 45%,
+    #fef9c3 65%,
+    #d97706 82%,
+    #fde047 100%
+  );
+}
+
+/* =========================================================
+   Full-Art Energie-Karte (Kastell Wasser + Druckveredelung)
+   ========================================================= */
+.poke-card.is-energy-card .card-inner {
+  background: linear-gradient(145deg, #c61918 0%, #b01312 55%, #8f0e0d 100%);
+}
+
+.energy-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.08) 0%, rgba(120, 10, 10, 0.22) 100%);
+}
+
+.energy-water-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  -webkit-mask-image: var(--skb-water-pattern-mask);
+  mask-image: var(--skb-water-pattern-mask);
+  -webkit-mask-size: 33.3334% auto;
+  mask-size: 33.3334% auto;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-position: left top;
+  mask-position: left top;
+  background: radial-gradient(
+    circle 150px at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.26) 45%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  opacity: calc(0.16 + var(--card-opacity, 0) * 0.42);
+  transition: opacity 0.24s ease;
+}
+
+.energy-bottle-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.energy-bottle-wrap {
+  position: relative;
+  width: 148%;
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  transform: rotate(23deg) scale(1.42) translate(-2%, 15%);
+  transform-origin: center center;
+}
+
+.energy-bottle-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  filter: grayscale(100%) contrast(1.12) brightness(1.18) drop-shadow(0 8px 20px rgba(60, 5, 5, 0.35));
+  opacity: 0.92;
+}
+
+.energy-bottle-uv {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  -webkit-mask-image: var(--skb-water-gloss-mask);
+  mask-image: var(--skb-water-gloss-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  background:
+    radial-gradient(
+      circle 175px at var(--pointer-x, 50%) var(--pointer-y, 45%),
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(224, 242, 254, 0.78) 28%,
+      rgba(125, 211, 252, 0.24) 55%,
+      transparent 78%
+    ),
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.14) 30%,
+      rgba(224, 242, 254, 0.82) 44%,
+      rgba(255, 255, 255, 1) 50%,
+      rgba(186, 230, 253, 0.82) 56%,
+      rgba(255, 255, 255, 0.14) 70%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+  background-size: 100% 100%, 260% 260%;
+  background-position:
+    center,
+    calc(50% + (var(--background-x, 50%) - 50%) * 2.5) calc(50% + (var(--background-y, 50%) - 50%) * 2.5);
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.45));
+  opacity: calc(0.36 + var(--card-opacity, 0) * 0.64);
+  transition: opacity 0.22s ease;
+}
+
+.poke-card.is-energy-card .lower-body {
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.poke-card.is-energy-card .lower-content {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+
+.poke-card.is-energy-card .card-footer {
+  justify-content: flex-end;
+  border-top-color: rgba(255, 255, 255, 0.28);
+}
