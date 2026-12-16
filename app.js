@@ -5300,6 +5300,9 @@
         localStorage.setItem(SORT_STORAGE_KEY, nextSort);
       } catch (e) {}
       renderGrid();
+      if (!isDemoPreviewMode && window.BreuerCloud) {
+        window.BreuerCloud.schedulePush();
+      }
     });
   }
   if (elAccountNameInput) {
@@ -7774,6 +7777,9 @@
         localStorage.setItem(CARD_COLOR_MODE_KEY, state.cardColorMode);
       } catch (e) {}
       syncCardColorModeUi();
+      if (!isDemoPreviewMode && window.BreuerCloud) {
+        window.BreuerCloud.schedulePush();
+      }
     });
   }
   if (elDeckLayoutModeBtn) {
@@ -7783,6 +7789,9 @@
         localStorage.setItem(DECK_LAYOUT_MODE_KEY, state.deckLayoutMode);
       } catch (e) {}
       syncDeckLayoutModeUi();
+      if (!isDemoPreviewMode && window.BreuerCloud) {
+        window.BreuerCloud.schedulePush();
+      }
     });
   }
   if (elForgeToggleBtn) {
