@@ -6,6 +6,7 @@
 (function () {
   'use strict';
 
+  var APP_VERSION = '0.2.10';
   var STORAGE_KEY = 'poketask_pocket_v3';
   var DECKS_STORAGE_KEY = 'poketask_decks_v1';
   var ACTIVE_DECK_KEY = 'poketask_active_deck_v1';
@@ -237,6 +238,7 @@
   var elDevMenuWrap = document.getElementById('dev-menu-wrap');
   var elDevMenuBtn = document.getElementById('btn-dev-menu');
   var elDevMenuPopover = document.getElementById('dev-menu-popover');
+  var elAppVersionLabel = document.getElementById('app-version-label');
   var elUndoBtn = document.getElementById('btn-undo');
   var elRedoBtn = document.getElementById('btn-redo');
   var elShortcutsInfoBtn = document.getElementById('btn-shortcuts-info');
@@ -280,6 +282,15 @@
   var elForgeClearImgDrawerBtn = document.getElementById('btn-forge-clear-img-drawer');
   var elForgeClose = document.getElementById('forge-close');
   var elForgeToggleBtn = document.getElementById('btn-forge-toggle');
+  var elMobileSwitchToDeckBtn = document.getElementById('btn-mobile-switch-to-deck');
+  var elMobileSwitchToCardBtn = document.getElementById('btn-mobile-switch-to-card');
+  var elDualCreateMirror = document.getElementById('dual-create-mirror');
+  var elDualMirrorA = document.getElementById('dual-create-mirror-a');
+  var elDualMirrorB = document.getElementById('dual-create-mirror-b');
+  var activeDualMirror = elDualMirrorA;
+  var spareDualMirror = elDualMirrorB;
+  var dualCreateMode = null;
+  var dualMirrorRefreshTimer = null;
   var elDockCreatePopover = document.getElementById('dock-create-popover');
   var elCreateCardBtn = document.getElementById('btn-create-card');
   var elCreateDeckBtn = document.getElementById('btn-create-deck');
@@ -1225,7 +1236,6 @@
                 '<span class="move-desc">' + escapeHtml(m.desc) + '</span>' +
               '</div>' +
             '</div>' +
-            '<span class="move-power">' + m.power + '</span>' +
           '</div>'
         );
       }).join('') +
@@ -4680,6 +4690,7 @@
     } catch (e) {}
 
     if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
+  if (elAppVersionLabel) elAppVersionLabel.textContent = 'CueCards v' + APP_VERSION;
     if (elCardSearchInput) elCardSearchInput.value = '';
     if (elBtnSearchClear) elBtnSearchClear.hidden = true;
     if (elArchiveSearchInput) elArchiveSearchInput.value = '';
@@ -6739,10 +6750,14 @@
       var op = edgeFade * edgeFade * (3 - 2 * edgeFade);
       var tx, ty, rot, sc;
       if (desktopStickerHovered) {
-        tx = 96 - 80 * (norm * norm);
-        ty = u * 56;
-        rot = u * 9.6;
-        sc = 0.99 - 0.05 * (norm * norm) - (1 - op) * 0.12;
+        var angleRad = u * (26 * Math.PI / 180);
+        var radius = 178;
+        var hoverFade = Math.max(0, Math.min(1, (2.15 - Math.abs(u)) / 0.6));
+        op = hoverFade * hoverFade * (3 - 2 * hoverFade);
+        tx = -74 + radius * Math.cos(angleRad);
+        ty = -36 + radius * Math.sin(angleRad);
+        rot = u * 16;
+        sc = 0.99 - 0.04 * (Math.abs(u) / 1.5) - (1 - op) * 0.14;
       } else {
         tx = -11 - 14 * (norm * norm);
         ty = u * 25.6;
@@ -7396,9 +7411,33 @@
     });
   }
 
-  function openDeckModal(editDeckId) {
-    if (!elDeckModal) return;
-    var deck = (typeof editDeckId === 'string' && editDeckId) ? getDeckById(editDeckId) : null;
+  var DECK_DELETE_HOLD_MS = 4000;
+  var deckDeleteHoldTimer = null;
+  var deckDeleteHoldInterval = null;
+  var deckDeleteHoldStartTs = 0;
+
+  function cancelDeckDeleteHold(showHint) {
+    var wasHolding = !!(deckDeleteHoldTimer || deckDeleteHoldInterval);
+    if (deckDeleteHoldTimer) {
+      clearTimeout(deckDeleteHoldTimer);
+      deckDeleteHoldTimer = null;
+    }
+    if (deckDeleteHoldInterval) {
+      clearInterval(deckDeleteHoldInterval);
+      deckDeleteHoldInterval = null;
+    }
+    deckDeleteHoldStartTs = 0;
+    if (elDeleteDeckBtn) {
+      elDeleteDeckBtn.classList.remove('is-holding-delete');
+      elDeleteDeckBtn.textContent = '🗑 Löschen';
+    }
+    if (showHint && wasHolding) {
+      showToast('🗑 Zum endgültigen Löschen 4 Sekunden gedrückt halten', false);
+    }
+  }
+
+  function prepareDeckModalContent(deck) {
+    cancelDeckDeleteHold(false);
     state.editingDeckId = deck ? deck.id : null;
 
     if (deck) {
@@ -7407,7 +7446,8 @@
       if (elDeleteDeckBtn) {
         elDeleteDeckBtn.hidden = false;
         elDeleteDeckBtn.disabled = false;
-        elDeleteDeckBtn.textContent = deck.archived ? '🗑 Endgültig löschen' : '📦 Ins Archiv';
+        elDeleteDeckBtn.textContent = '🗑 Löschen';
+        elDeleteDeckBtn.title = 'Zum endgültigen Löschen 4 Sekunden gedrückt halten';
       }
       if (elDeckNameInput) elDeckNameInput.value = deck.name || '';
       if (elDeckFolderInput) elDeckFolderInput.value = deck.folderPath || '';
@@ -7435,6 +7475,248 @@
     syncDeckCropUi();
     syncOpenFolderBtnState(elDeckFolderInput, elDeckCopyFolderBtn);
     setDeckCropDrawerOpen(false);
+  }
+
+  function clearDualCreateBodyClasses() {
+    document.body.classList.remove(
+      'is-dual-create-open',
+      'dual-create-active-card',
+      'dual-create-active-deck',
+      'is-dual-switching',
+      'is-dual-no-transition'
+    );
+  }
+
+  function setStageDualSlot(stageEl, slot, side) {
+    if (!stageEl) return;
+    stageEl.style.setProperty('--dual-slot', String(slot));
+    if (side) {
+      stageEl.setAttribute('data-dual-side', side);
+    } else {
+      stageEl.removeAttribute('data-dual-side');
+    }
+  }
+
+  function resetDualMirrorStage(stageEl) {
+    if (!stageEl) return;
+    stageEl.innerHTML = '';
+    stageEl.style.removeProperty('--dual-slot');
+    stageEl.removeAttribute('data-dual-side');
+  }
+
+  function populateDualMirror(targetStage, panelType) {
+    if (!targetStage) return;
+    var src = panelType === 'deck'
+      ? (elDeckModalStage ? elDeckModalStage.querySelector('.deck-modal-card') : null)
+      : (elForgeModalStage ? elForgeModalStage.querySelector('.forge-card') : null);
+    if (!src) return;
+    var clone = src.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(function (node) {
+      node.removeAttribute('id');
+    });
+    var srcFields = src.querySelectorAll('input, select, textarea');
+    var cloneFields = clone.querySelectorAll('input, select, textarea');
+    srcFields.forEach(function (field, idx) {
+      if (cloneFields[idx]) cloneFields[idx].value = field.value;
+    });
+    targetStage.innerHTML = '';
+    targetStage.appendChild(clone);
+  }
+
+  function switchDualCreate(targetPanel, direction) {
+    if (!dualCreateMode) return;
+    var next = (targetPanel === 'deck') ? 'deck' : 'card';
+    if (dualCreateMode === next) return;
+    var dir = direction < 0 ? -1 : 1;
+    var incomingSide = dir > 0 ? 'right' : 'left';
+    var outgoingSide = dir > 0 ? 'left' : 'right';
+    var leavingType = dualCreateMode;
+
+    var enteringEl = next === 'deck' ? elDeckModalStage : elForgeModalStage;
+    var leavingEl = next === 'deck' ? elForgeModalStage : elDeckModalStage;
+    if (!enteringEl || !leavingEl) return;
+
+    if (dualMirrorRefreshTimer) {
+      clearTimeout(dualMirrorRefreshTimer);
+      dualMirrorRefreshTimer = null;
+    }
+
+    if (next === 'deck') {
+      setForgeDrawerOpen(false);
+    } else {
+      setDeckCropDrawerOpen(false);
+    }
+
+    // Bevor der Slide startet: ggf. echtes Panel auf Eingangsseite tauschen und Reserve-Mirror stufen
+    var needsOppositeSwap = enteringEl.getAttribute('data-dual-side') !== incomingSide;
+    if (needsOppositeSwap || spareDualMirror) {
+      document.body.classList.add('is-dual-no-transition');
+      if (needsOppositeSwap) {
+        populateDualMirror(activeDualMirror, next);
+        setStageDualSlot(enteringEl, dir, incomingSide);
+        setStageDualSlot(activeDualMirror, -dir, outgoingSide);
+      }
+      if (spareDualMirror) {
+        populateDualMirror(spareDualMirror, leavingType);
+        setStageDualSlot(spareDualMirror, 2 * dir, 'off');
+      }
+      if (enteringEl) void enteringEl.offsetWidth;
+      if (spareDualMirror) void spareDualMirror.offsetWidth;
+      document.body.classList.remove('is-dual-no-transition');
+    }
+
+    dualCreateMode = next;
+    document.body.classList.add('is-dual-switching');
+    document.body.classList.toggle('dual-create-active-card', next === 'card');
+    document.body.classList.toggle('dual-create-active-deck', next === 'deck');
+
+    var outgoingMirror = activeDualMirror;
+    var incomingMirror = spareDualMirror;
+
+    setStageDualSlot(enteringEl, 0, 'center');
+    setStageDualSlot(leavingEl, -dir, outgoingSide);
+    setStageDualSlot(outgoingMirror, -2 * dir, 'off');
+    setStageDualSlot(incomingMirror, dir, incomingSide);
+
+    if (incomingMirror && outgoingMirror) {
+      activeDualMirror = incomingMirror;
+      spareDualMirror = outgoingMirror;
+    }
+
+    dualMirrorRefreshTimer = setTimeout(function () {
+      dualMirrorRefreshTimer = null;
+      if (outgoingMirror && outgoingMirror !== activeDualMirror) {
+        resetDualMirrorStage(outgoingMirror);
+      }
+    }, 460);
+
+    if (next === 'deck' && elDeckNameInput) {
+      setTimeout(function () { elDeckNameInput.focus(); }, 220);
+    } else if (next === 'card' && elInputTitle) {
+      setTimeout(function () { elInputTitle.focus(); }, 220);
+    }
+  }
+
+  function setDualCreateActive(panel, direction) {
+    switchDualCreate(panel, direction || (panel === 'deck' ? 1 : -1));
+  }
+
+  function prepareCardCreateModal() {
+    if (!elForgeSection) return;
+    if (state.editingTaskId) resetForgeForm();
+    elForgeSection.classList.remove('is-leaving', 'is-editing-task');
+    elForgeSection.hidden = false;
+    state.forgeOpen = true;
+    if (elForgeDeckSelect) {
+      var targetDeckId = state.activeDeckId === 'unassigned'
+        ? ''
+        : (state.activeDeckId !== 'all' ? state.activeDeckId : getDefaultDeckId());
+      elForgeDeckSelect.value = targetDeckId;
+      var activeDeck = getDeckById(targetDeckId);
+      if (elInputFolder && !elInputFolder.value.trim() && activeDeck && activeDeck.folderPath) {
+        elInputFolder.value = activeDeck.folderPath;
+        lastAutoDeckFolder = activeDeck.folderPath;
+      }
+      syncOpenFolderBtnState(elInputFolder, elForgeOpenFolderBtn);
+    }
+    syncForgeCropUi();
+    setForgeDrawerOpen(false);
+    applyProportionalCardScale(elForgePreviewSlot);
+  }
+
+  function openDualCreate(initialPanel) {
+    if (!elForgeSection || !elDeckModal) return;
+    if (forgeLeaveTimer) {
+      clearTimeout(forgeLeaveTimer);
+      forgeLeaveTimer = null;
+    }
+    if (dualMirrorRefreshTimer) {
+      clearTimeout(dualMirrorRefreshTimer);
+      dualMirrorRefreshTimer = null;
+    }
+    var panel = (initialPanel === 'deck') ? 'deck' : 'card';
+    var inactiveType = panel === 'card' ? 'deck' : 'card';
+    var activeStage = panel === 'card' ? elForgeModalStage : elDeckModalStage;
+    var inactiveStage = panel === 'card' ? elDeckModalStage : elForgeModalStage;
+
+    dualCreateMode = panel;
+    setCreateMenuOpen(false);
+    document.body.classList.add('is-dual-create-open', 'is-dual-switching', 'is-dual-no-transition');
+    document.body.classList.toggle('dual-create-active-card', panel === 'card');
+    document.body.classList.toggle('dual-create-active-deck', panel === 'deck');
+
+    prepareDeckModalContent(null);
+    prepareCardCreateModal();
+    elDeckModal.hidden = false;
+
+    activeDualMirror = elDualMirrorA;
+    spareDualMirror = elDualMirrorB;
+    populateDualMirror(activeDualMirror, inactiveType);
+    resetDualMirrorStage(spareDualMirror);
+    if (elDualCreateMirror) elDualCreateMirror.hidden = false;
+
+    setStageDualSlot(activeStage, 0, 'center');
+    setStageDualSlot(inactiveStage, 1, 'right');
+    setStageDualSlot(activeDualMirror, -1, 'left');
+    if (spareDualMirror) setStageDualSlot(spareDualMirror, 2, 'off');
+
+    if (activeStage) void activeStage.offsetWidth;
+    requestAnimationFrame(function () {
+      document.body.classList.remove('is-dual-no-transition');
+    });
+
+    if (elForgeToggleBtn) {
+      elForgeToggleBtn.classList.add('is-active');
+      elForgeToggleBtn.setAttribute('aria-expanded', 'true');
+      elForgeToggleBtn.title = 'Erstellen schließen';
+    }
+    if (panel === 'deck' && elDeckNameInput) {
+      setTimeout(function () { elDeckNameInput.focus(); }, 100);
+    } else if (panel === 'card' && elInputTitle) {
+      setTimeout(function () { elInputTitle.focus(); }, 100);
+    }
+  }
+
+  function closeDualCreate(immediate) {
+    if (dualMirrorRefreshTimer) {
+      clearTimeout(dualMirrorRefreshTimer);
+      dualMirrorRefreshTimer = null;
+    }
+    dualCreateMode = null;
+    clearDualCreateBodyClasses();
+    if (elDualCreateMirror) elDualCreateMirror.hidden = true;
+    resetDualMirrorStage(elDualMirrorA);
+    resetDualMirrorStage(elDualMirrorB);
+    activeDualMirror = elDualMirrorA;
+    spareDualMirror = elDualMirrorB;
+    [elForgeModalStage, elDeckModalStage].forEach(function (st) {
+      if (!st) return;
+      st.style.removeProperty('--dual-slot');
+      st.removeAttribute('data-dual-side');
+    });
+    if (elDeckModal) {
+      setDeckCropDrawerOpen(false);
+      state.editingDeckId = null;
+      elDeckModal.hidden = true;
+    }
+    setForgeOpen(false, immediate);
+  }
+
+  function openDeckModal(editDeckId) {
+    if (!elDeckModal) return;
+    var deck = (typeof editDeckId === 'string' && editDeckId) ? getDeckById(editDeckId) : null;
+    if (!deck) {
+      if (dualCreateMode) {
+        setDualCreateActive('deck');
+      } else {
+        openDualCreate('deck');
+      }
+      return;
+    }
+    dualCreateMode = null;
+    clearDualCreateBodyClasses();
+    prepareDeckModalContent(deck);
     elDeckModal.hidden = false;
     if (elDeckNameInput) {
       setTimeout(function () { elDeckNameInput.focus(); }, 60);
@@ -7443,6 +7725,11 @@
 
   function closeDeckModal() {
     if (!elDeckModal) return;
+    cancelDeckDeleteHold(false);
+    if (dualCreateMode) {
+      closeDualCreate(false);
+      return;
+    }
     setDeckCropDrawerOpen(false);
     state.editingDeckId = null;
     elDeckModal.hidden = true;
@@ -7453,28 +7740,61 @@
   if (elDeckClose) elDeckClose.addEventListener('click', closeDeckModal);
 
   if (elDeleteDeckBtn) {
-    elDeleteDeckBtn.addEventListener('click', function () {
-      if (!state.editingDeckId) return;
+    elDeleteDeckBtn.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+    });
+    elDeleteDeckBtn.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || !state.editingDeckId || elDeleteDeckBtn.disabled) return;
+      ev.preventDefault();
+      cancelDeckDeleteHold(false);
       var targetId = state.editingDeckId;
-      var targetDeck = getDeckById(targetId);
-      if (!targetDeck) return;
-      if (!targetDeck.archived) {
-        targetDeck.archived = true;
-        targetDeck.archivedAt = Date.now();
-        if (state.activeDeckId === targetId) state.activeDeckId = 'all';
-      } else {
+      deckDeleteHoldStartTs = Date.now();
+      elDeleteDeckBtn.classList.add('is-holding-delete');
+      elDeleteDeckBtn.textContent = '🗑 Halten (4s)…';
+
+      deckDeleteHoldInterval = setInterval(function () {
+        var elapsed = Date.now() - deckDeleteHoldStartTs;
+        var remSec = Math.max(1, Math.ceil((DECK_DELETE_HOLD_MS - elapsed) / 1000));
+        if (elDeleteDeckBtn) {
+          elDeleteDeckBtn.textContent = '🗑 Halten (' + remSec + 's)…';
+        }
+      }, 200);
+
+      deckDeleteHoldTimer = setTimeout(function () {
+        cancelDeckDeleteHold(false);
+        if (!state.editingDeckId || state.editingDeckId !== targetId) return;
+        var targetDeck = getDeckById(targetId);
+        if (!targetDeck) return;
+        var deletedName = targetDeck.name || 'Deck';
         state.decks = state.decks.filter(function (x) { return x.id !== targetId; });
         state.tasks.forEach(function (t) {
           if (t.deckId === targetId) t.deckId = '';
         });
         if (state.activeDeckId === targetId) state.activeDeckId = 'all';
+        saveDecks();
+        saveState();
+        populateDeckSelects();
+        renderDeckManagerList();
+        renderProjectDeckBar();
+        renderGrid();
+        closeDeckModal();
+        showToast('🗑 Deck „' + deletedName + '“ endgültig gelöscht', false);
+      }, DECK_DELETE_HOLD_MS);
+    });
+    elDeleteDeckBtn.addEventListener('pointerup', function () {
+      cancelDeckDeleteHold(true);
+    });
+    elDeleteDeckBtn.addEventListener('pointerleave', function () {
+      cancelDeckDeleteHold(false);
+    });
+    elDeleteDeckBtn.addEventListener('pointercancel', function () {
+      cancelDeckDeleteHold(false);
+    });
+    elDeleteDeckBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (ev.detail === 0 && !deckDeleteHoldTimer && state.editingDeckId) {
+        showToast('🗑 Zum endgültigen Löschen 4 Sekunden gedrückt halten', false);
       }
-      saveDecks();
-      saveState();
-      populateDeckSelects();
-      renderDeckManagerList();
-      renderGrid();
-      closeDeckModal();
     });
   }
 
@@ -7665,6 +7985,18 @@
   }
 
   function setForgeOpen(open, immediate) {
+    if (open && !state.editingTaskId) {
+      if (dualCreateMode) {
+        setDualCreateActive('card');
+      } else {
+        openDualCreate('card');
+      }
+      return;
+    }
+    if (!open && dualCreateMode) {
+      closeDualCreate(immediate);
+      return;
+    }
     if (forgeLeaveTimer) {
       clearTimeout(forgeLeaveTimer);
       forgeLeaveTimer = null;
@@ -7680,6 +8012,7 @@
         : 'Neu erstellen (Karte oder Deck)';
     }
     if (!elForgeSection) return;
+    elForgeSection.classList.toggle('is-editing-task', !!state.editingTaskId);
     if (state.forgeOpen) {
       elForgeSection.classList.remove('is-leaving');
       elForgeSection.hidden = false;
@@ -7796,18 +8129,73 @@
   }
   if (elForgeToggleBtn) {
     elForgeToggleBtn.addEventListener('click', function () {
-      if (state.forgeOpen) {
+      setCreateMenuOpen(false);
+      if (dualCreateMode || state.forgeOpen) {
         setForgeOpen(false);
         return;
       }
-      if (elDockCreatePopover) {
-        setCreateMenuOpen(elDockCreatePopover.hidden);
-      } else {
-        if (state.editingTaskId) resetForgeForm();
-        setForgeOpen(true);
-      }
+      if (state.editingTaskId) resetForgeForm();
+      openDualCreate('card');
     });
   }
+  if (elDeckModalStage) {
+    elDeckModalStage.addEventListener('click', function (ev) {
+      if (dualCreateMode === 'card') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var side = elDeckModalStage.getAttribute('data-dual-side');
+        switchDualCreate('deck', side === 'left' ? -1 : 1);
+      }
+    }, true);
+  }
+  if (elForgeModalStage) {
+    elForgeModalStage.addEventListener('click', function (ev) {
+      if (dualCreateMode === 'deck') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var side = elForgeModalStage.getAttribute('data-dual-side');
+        switchDualCreate('card', side === 'left' ? -1 : 1);
+      }
+    }, true);
+  }
+  [elDualMirrorA, elDualMirrorB].forEach(function (mirrorStage) {
+    if (!mirrorStage) return;
+    mirrorStage.addEventListener('click', function (ev) {
+      if (!dualCreateMode) return;
+      var side = mirrorStage.getAttribute('data-dual-side');
+      if (side !== 'left' && side !== 'right') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      switchDualCreate(dualCreateMode === 'card' ? 'deck' : 'card', side === 'left' ? -1 : 1);
+    }, true);
+  });
+  if (elMobileSwitchToDeckBtn) {
+    elMobileSwitchToDeckBtn.addEventListener('click', function () {
+      switchDualCreate('deck', 1);
+    });
+  }
+  if (elMobileSwitchToCardBtn) {
+    elMobileSwitchToCardBtn.addEventListener('click', function () {
+      switchDualCreate('card', -1);
+    });
+  }
+  var dualCreateWheelLockUntil = 0;
+  window.addEventListener('wheel', function (ev) {
+    if (!dualCreateMode) return;
+    var scrollInner = ev.target && ev.target.closest
+      ? ev.target.closest('.deck-manager-list, .forge-subtasks-list, textarea, select')
+      : null;
+    if (scrollInner && scrollInner.scrollHeight > scrollInner.clientHeight + 2) {
+      return;
+    }
+    ev.preventDefault();
+    var delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
+    if (Math.abs(delta) < 12) return;
+    var now = Date.now();
+    if (now < dualCreateWheelLockUntil) return;
+    dualCreateWheelLockUntil = now + 480;
+    switchDualCreate(dualCreateMode === 'card' ? 'deck' : 'card', delta > 0 ? 1 : -1);
+  }, { passive: false });
   if (elCreateCardBtn) {
     elCreateCardBtn.addEventListener('click', function () {
       setCreateMenuOpen(false);
@@ -8731,6 +9119,7 @@
     }
   } catch (e) {}
   if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
+  if (elAppVersionLabel) elAppVersionLabel.textContent = 'CueCards v' + APP_VERSION;
 
   state.account = Progression.loadAccount();
   loadDecks();
@@ -8910,6 +9299,7 @@
       if (prefs.sortBy && ['manual', 'due', 'rarity', 'newest'].indexOf(prefs.sortBy) !== -1) {
         state.sortBy = prefs.sortBy;
         if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
+  if (elAppVersionLabel) elAppVersionLabel.textContent = 'CueCards v' + APP_VERSION;
         try { localStorage.setItem(SORT_STORAGE_KEY, state.sortBy); } catch (e) {}
       }
       if (prefs.cardColorMode === 'skb') {

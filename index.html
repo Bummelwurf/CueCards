@@ -152,6 +152,8 @@
             <button type="button" class="btn-reset-demo" id="btn-backup-import" title="Gespeichertes CueCards-Backup wiederherstellen">📂 Backup wiederherstellen</button>
             <span class="dev-menu-meta" id="backup-last-meta" hidden></span>
             <input type="file" id="backup-import-file" accept=".json,application/json" hidden />
+            <div class="dev-menu-divider" aria-hidden="true"></div>
+            <span class="dev-menu-version" id="app-version-label">CueCards v0.2.10</span>
           </div>
         </div>
       </div>
@@ -465,6 +467,7 @@
             <span class="forge-kicker">✦ Karten-Schmiede</span>
             <h2 id="forge-modal-title">Neue Aufgaben-Karte erstellen</h2>
           </div>
+          <button type="button" class="btn-dual-switch-mobile" id="btn-mobile-switch-to-deck" title="Zu Neues Deck wechseln">⇄ Neues Deck</button>
         </div>
 
         <div class="forge-layout">
@@ -855,6 +858,7 @@
             <span class="sub-modal-kicker">✦ Projekt-Decks</span>
             <h2 id="deck-modal-title">Neues Projekt-Deck erstellen</h2>
           </div>
+          <button type="button" class="btn-dual-switch-mobile" id="btn-mobile-switch-to-card" title="Zu Neue Karte wechseln">⇄ Neue Karte</button>
         </div>
 
         <div class="deck-create-layout">
@@ -955,6 +959,11 @@
         </div>
       </aside>
     </div>
+  </div>
+
+  <div id="dual-create-mirror" class="dual-create-mirror" hidden aria-hidden="true">
+    <div class="dual-create-mirror-stage" id="dual-create-mirror-a"></div>
+    <div class="dual-create-mirror-stage" id="dual-create-mirror-b"></div>
   </div>
 
   <!-- Item-Beutel Slide-In Drawer (Pokémon Schwert/Schild-Stil) -->
