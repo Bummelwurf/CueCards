@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.2.13';
+  var APP_VERSION = '0.5.37';
   var STORAGE_KEY = 'poketask_pocket_v3';
   var DECKS_STORAGE_KEY = 'poketask_decks_v1';
   var ACTIVE_DECK_KEY = 'poketask_active_deck_v1';
@@ -16,6 +16,7 @@
   var BACKUP_META_KEY = 'poketask_last_backup_at';
   var CARD_COLOR_MODE_KEY = 'poketask_card_color_mode_v1';
   var DECK_LAYOUT_MODE_KEY = 'poketask_deck_layout_v1';
+  var SOUND_ENABLED_KEY = 'poketask_sound_enabled_v1';
   var DECK_BAR_VISIBLE_COUNT_DESKTOP = 4;
   var DECK_BAR_VISIBLE_COUNT_MOBILE = 1;
   function isMobileDeckViewport() {
@@ -340,6 +341,33 @@
   var elCardSearchInput = document.getElementById('card-search-input');
   var elSearchClearBtn = document.getElementById('btn-search-clear');
   var elCardSortSelect = document.getElementById('card-sort-select');
+  var elSortDropdownWrap = document.getElementById('sort-dropdown-wrap');
+  var elSortDropdownBtn = document.getElementById('btn-sort-dropdown');
+  var elSortDropdownLabel = document.getElementById('sort-dropdown-label');
+  var elSortDropdownMenu = document.getElementById('sort-dropdown-menu');
+
+  function syncSortDropdownUi() {
+    var val = (elCardSortSelect && elCardSortSelect.value) || state.sortBy || 'manual';
+    if (elSortDropdownLabel && elCardSortSelect) {
+      var opt = elCardSortSelect.options[elCardSortSelect.selectedIndex];
+      if (opt) elSortDropdownLabel.textContent = opt.textContent;
+    }
+    if (elSortDropdownMenu) {
+      elSortDropdownMenu.querySelectorAll('.sort-dropdown-option').forEach(function (btn) {
+        var active = btn.getAttribute('data-sort') === val;
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+  }
+
+  function closeSortDropdown() {
+    if (elSortDropdownMenu) elSortDropdownMenu.hidden = true;
+    if (elSortDropdownBtn) {
+      elSortDropdownBtn.classList.remove('is-open');
+      elSortDropdownBtn.setAttribute('aria-expanded', 'false');
+    }
+  }
 
   var elBagEdgeDock = document.getElementById('bag-edge-dock');
   var elBagEdgeBtn = document.getElementById('btn-bag-edge');
@@ -354,6 +382,7 @@
   var elBagToggleBtn = document.getElementById('btn-bag-toggle');
   var elCardColorModeBtn = document.getElementById('btn-card-color-mode');
   var elDeckLayoutModeBtn = document.getElementById('btn-deck-layout-mode');
+  var elSoundToggleBtn = document.getElementById('btn-sound-toggle');
   var elExcelImportBtn = document.getElementById('btn-excel-import');
   var elExcelImportFile = document.getElementById('excel-import-file');
   var elExcelImportModal = document.getElementById('excel-import-modal');
@@ -641,12 +670,16 @@
     }
   }
 
+  function getTasksInActiveDecks() {
+    return state.tasks.filter(function (t) { return !!(t && t.deckId && getActiveDeckById(t.deckId)); });
+  }
+
   function getTasksInActiveDeck() {
     if (state.activeDeckId === 'unassigned') {
       return state.tasks.filter(function (t) { return !(t && t.deckId && getDeckById(t.deckId)); });
     }
     if (state.activeDeckId === 'all') {
-      return state.tasks.filter(function (t) { return !!(t && t.deckId && getActiveDeckById(t.deckId)); });
+      return getTasksInActiveDecks();
     }
     return state.tasks.filter(function (t) { return t.deckId === state.activeDeckId; });
   }
@@ -1064,10 +1097,20 @@
   }
 
   function syncActiveDeckWorkspace(openCount, doneCount, todayMeta) {
+    var selectedDeckForBar = (state.filterStatus !== 'archive' && state.filterStatus !== 'all' && state.activeDeckId && state.activeDeckId !== 'all' && state.activeDeckId !== 'unassigned')
+      ? getDeckById(state.activeDeckId)
+      : null;
+    if (elProjectDeckBar) {
+      if (selectedDeckForBar && selectedDeckForBar.color) {
+        elProjectDeckBar.style.setProperty('--deck-bar-accent', selectedDeckForBar.color);
+      } else {
+        elProjectDeckBar.style.removeProperty('--deck-bar-accent');
+      }
+    }
     if (state.filterStatus === 'archive') {
       var archCnt = getArchivedDecks().length;
       if (elDeckWorkspace) {
-        elDeckWorkspace.style.setProperty('--active-deck-color', '#d97706');
+        elDeckWorkspace.style.setProperty('--active-deck-color', '#cf181e');
       }
       if (elActiveDeckTitle) {
         elActiveDeckTitle.textContent = 'Deck-Archiv';
@@ -1089,6 +1132,21 @@
       }
       if (elActiveDeckStats) {
         elActiveDeckStats.textContent = (todayMeta ? todayMeta.dueCount : 0) + ' fällig · ' + (todayMeta ? todayMeta.waterCount : 0) + ' Wasser';
+      }
+      if (elActiveDeckFolderBtn) {
+        elActiveDeckFolderBtn.hidden = true;
+      }
+      return;
+    }
+    if (state.filterStatus === 'all') {
+      if (elDeckWorkspace) {
+        elDeckWorkspace.style.setProperty('--active-deck-color', '#1d1d1b');
+      }
+      if (elActiveDeckTitle) {
+        elActiveDeckTitle.textContent = 'Alle Karten';
+      }
+      if (elActiveDeckStats) {
+        elActiveDeckStats.textContent = (todayMeta ? todayMeta.allOpenCount : openCount) + ' offen · ' + (todayMeta ? todayMeta.allDoneCount : doneCount) + ' erledigt';
       }
       if (elActiveDeckFolderBtn) {
         elActiveDeckFolderBtn.hidden = true;
@@ -1124,6 +1182,9 @@
     });
 
     var deckTasks = getTasksInActiveDeck();
+    var allActiveDecksTasks = getTasksInActiveDecks();
+    var allOpenCount = allActiveDecksTasks.filter(function (t) { return t.status === 'open'; }).length;
+    var allDoneCount = allActiveDecksTasks.length - allOpenCount;
     var openCount = deckTasks.filter(function (t) { return t.status === 'open'; }).length;
     var doneTasks = deckTasks.filter(function (t) { return t.status === 'done'; });
     var rareCount = deckTasks.filter(function (t) { return t.rarity >= 3; }).length;
@@ -1143,7 +1204,7 @@
     elBadgeOpen.textContent = String(openCount);
     if (elBadgeToday) elBadgeToday.textContent = String(todayDueCount + openWaterCount);
     elBadgeDone.textContent = String(doneTasks.length);
-    elBadgeAll.textContent = String(deckTasks.length);
+    elBadgeAll.textContent = String(allActiveDecksTasks.length);
     var archDecksCount = getArchivedDecks().length;
     if (elArchiveStrap) {
       var isArchOpen = state.filterStatus === 'archive';
@@ -1153,7 +1214,12 @@
         ? 'Deck-Archiv schließen (' + archDecksCount + (archDecksCount === 1 ? ' Deck' : ' Decks') + ')'
         : 'Deck-Archiv öffnen (' + archDecksCount + (archDecksCount === 1 ? ' Deck' : ' Decks') + ' · Decks hierher ziehen)';
     }
-    syncActiveDeckWorkspace(openCount, doneTasks.length, { dueCount: todayDueCount, waterCount: openWaterCount });
+    syncActiveDeckWorkspace(openCount, doneTasks.length, {
+      dueCount: todayDueCount,
+      waterCount: openWaterCount,
+      allOpenCount: allOpenCount,
+      allDoneCount: allDoneCount
+    });
 
     var isRestoreMode = state.filterStatus === 'done';
     var stagedCount = state.stagedDiscardIds.length;
@@ -1190,7 +1256,7 @@
     if (!state.account) return;
     var lvlInfo = Progression.getLevelInfo(state.account.xp);
 
-    if (elPlayerAvatar) elPlayerAvatar.textContent = state.account.avatar;
+    renderAvatarInto(elPlayerAvatar, state.account);
     if (elPlayerName) elPlayerName.textContent = state.account.name;
     elPlayerLevel.textContent = 'Lv. ' + lvlInfo.level;
     elPlayerXpText.textContent = lvlInfo.xpInLevel + ' / ' + lvlInfo.xpForNext + ' XP';
@@ -1839,7 +1905,9 @@
   }
 
   function getVisibleTasksForGrid(includeTaskId) {
-    var sourceTasks = state.filterStatus === 'today' ? state.tasks : getTasksInActiveDeck();
+    var sourceTasks = state.filterStatus === 'today'
+      ? state.tasks
+      : (state.filterStatus === 'all' ? getTasksInActiveDecks() : getTasksInActiveDeck());
     return sourceTasks.filter(function (t) {
       if (state.stagedDiscardIds.indexOf(t.id) !== -1 && t.id !== includeTaskId) return false;
       if (state.filterStatus === 'today') {
@@ -3460,9 +3528,17 @@
 
   function syncDemoModeButtonUi() {
     if (!elResetBtn) return;
-    elResetBtn.textContent = isDemoPreviewMode ? '✕ Beispiel-Deck beenden' : '↺ Beispiel-Deck';
+    var titleText = isDemoPreviewMode ? 'Beispiel-Deck beenden' : 'Beispiel-Deck';
+    var descText = isDemoPreviewMode
+      ? 'Beendet den Beispiel-Modus und lädt deinen Stand zurück'
+      : 'Erstellt ein Beispieldeck zu Testzwecken';
+    elResetBtn.setAttribute('data-hover-title', titleText);
+    elResetBtn.setAttribute('data-hover-desc', descText);
+    elResetBtn.title = titleText;
+    elResetBtn.setAttribute('aria-label', titleText);
     elResetBtn.setAttribute('aria-pressed', String(isDemoPreviewMode));
     elResetBtn.classList.toggle('is-active', isDemoPreviewMode);
+    if (hoveredDevMenuBtn === elResetBtn) updateDevMenuHoverInfo(elResetBtn);
   }
 
   elResetBtn.addEventListener('click', function () {
@@ -3624,15 +3700,48 @@
   elModalBackdrop.addEventListener('click', closeInspector);
   elModalClose.addEventListener('click', closeInspector);
 
+  var elDevMenuInfoTitle = document.getElementById('dev-menu-info-title');
+  var elDevMenuInfoDesc = document.getElementById('dev-menu-info-desc');
+  var hoveredDevMenuBtn = null;
+
+  function updateDevMenuHoverInfo(btn) {
+    if (!elDevMenuInfoTitle || !elDevMenuInfoDesc) return;
+    if (btn && btn.getAttribute) {
+      elDevMenuInfoTitle.textContent = btn.getAttribute('data-hover-title') || 'Einstellungen';
+      elDevMenuInfoDesc.textContent = btn.getAttribute('data-hover-desc') || '';
+    } else {
+      elDevMenuInfoTitle.textContent = 'Einstellungen';
+      elDevMenuInfoDesc.textContent = 'Fahre über einen Button für Details';
+    }
+  }
+
   function setDevMenuOpen(open) {
     if (!elDevMenuPopover || !elDevMenuBtn) return;
     var next = !!open;
     elDevMenuPopover.hidden = !next;
     elDevMenuBtn.classList.toggle('is-active', next);
     elDevMenuBtn.setAttribute('aria-expanded', String(next));
+    if (!next) {
+      hoveredDevMenuBtn = null;
+      updateDevMenuHoverInfo(null);
+    }
   }
 
   if (elDevMenuBtn && elDevMenuPopover) {
+    elDevMenuPopover.querySelectorAll('.dev-menu-icon-btn').forEach(function (btn) {
+      btn.addEventListener('mouseenter', function () {
+        hoveredDevMenuBtn = btn;
+        updateDevMenuHoverInfo(btn);
+      });
+      btn.addEventListener('focus', function () {
+        hoveredDevMenuBtn = btn;
+        updateDevMenuHoverInfo(btn);
+      });
+    });
+    elDevMenuPopover.addEventListener('mouseleave', function () {
+      hoveredDevMenuBtn = null;
+      updateDevMenuHoverInfo(null);
+    });
     elDevMenuBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       setDevMenuOpen(elDevMenuPopover.hidden);
@@ -4105,11 +4214,9 @@
     }
     if (elTutorialNextBtn) {
       var isLastStep = tutorialStepIndex === total - 1;
-      elTutorialNextBtn.title = isLastStep ? 'Tutorial beenden' : 'Weiter';
+      elTutorialNextBtn.title = isLastStep ? 'Klicken zum Beenden' : 'Klicken zum Fortfahren';
       elTutorialNextBtn.setAttribute('aria-label', isLastStep ? 'Tutorial beenden' : 'Nächster Schritt');
-      elTutorialNextBtn.innerHTML = isLastStep
-        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'
-        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+      elTutorialNextBtn.textContent = isLastStep ? 'Klicken zum Beenden' : 'Klicken zum Fortfahren';
     }
     if (elTutorialDots) {
       elTutorialDots.innerHTML = TUTORIAL_STEPS.map(function (_s, i) {
@@ -4196,18 +4303,12 @@
   }
   if (elTutorialOverlay) {
     elTutorialOverlay.addEventListener('click', function (ev) {
-      if (isMobileTutorialViewport()) {
-        if (ev.target && ev.target.closest && (ev.target.closest('#btn-tutorial-close') || ev.target.closest('.tutorial-dot'))) {
-          return;
-        }
-        if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
-          renderTutorialStep(tutorialStepIndex + 1);
-        } else {
-          closeTutorial();
-        }
+      if (ev.target && ev.target.closest && (ev.target.closest('#btn-tutorial-close') || ev.target.closest('.tutorial-dot'))) {
         return;
       }
-      if (ev.target === elTutorialOverlay || ev.target === elTutorialBackdrop) {
+      if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
+        renderTutorialStep(tutorialStepIndex + 1);
+      } else {
         closeTutorial();
       }
     });
@@ -4791,6 +4892,7 @@
     } catch (e) {}
 
     if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
+    syncSortDropdownUi();
   if (elAppVersionLabel) elAppVersionLabel.textContent = 'CueCards v' + APP_VERSION;
     if (elCardSearchInput) elCardSearchInput.value = '';
     if (elBtnSearchClear) elBtnSearchClear.hidden = true;
@@ -5035,9 +5137,20 @@
         renderGrid();
       });
     } else if (key === '0') {
-      if (elAllDecksToggle) {
-        e.preventDefault();
-        elAllDecksToggle.click();
+      e.preventDefault();
+      if (state.filterStatus === 'archive') {
+        shakeArchiveStrap();
+      } else {
+        var prevActiveId0 = state.activeDeckId;
+        closingAnimDeckId = (prevActiveId0 && prevActiveId0 !== 'unassigned' && prevActiveId0 !== 'all') ? prevActiveId0 : null;
+        closedHoverLockDeckId = null;
+        state.activeDeckId = (prevActiveId0 === 'all') ? 'unassigned' : 'all';
+        if (state.filterStatus === 'today') {
+          state.filterStatus = 'open';
+          syncTabButtons();
+        }
+        saveDecks();
+        renderGrid();
       }
     } else if (key >= '1' && key <= '9') {
       var idx = parseInt(key, 10) - 1;
@@ -5174,6 +5287,22 @@
     });
   }
 
+  function renderAvatarInto(el, account) {
+    if (!el) return;
+    var acc = account || state.account;
+    var av = acc && acc.avatar ? acc.avatar : '🔴';
+    if (Progression.isImageAvatar && Progression.isImageAvatar(av)) {
+      var z = (acc && typeof acc.avatarZoom === 'number') ? acc.avatarZoom : 1;
+      var ox = (acc && typeof acc.avatarOffsetX === 'number') ? acc.avatarOffsetX : 0;
+      var oy = (acc && typeof acc.avatarOffsetY === 'number') ? acc.avatarOffsetY : 0;
+      el.style.overflow = 'hidden';
+      el.innerHTML = '<img src="' + escapeHtml(av) + '" alt="' + escapeHtml((acc && acc.name) || 'Profil') + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;transform:scale(' + z + ') translate(' + ox + '%, ' + oy + '%);" draggable="false" />';
+    } else {
+      el.style.overflow = '';
+      el.textContent = av;
+    }
+  }
+
   function triggerDiscardFlipSlam() {
     if (!elDiscardDock) return;
     elDiscardDock.classList.remove('is-flip-slam');
@@ -5197,7 +5326,11 @@
       task.doubleXp = false;
       if (state.account) {
         state.account.totalCompleted = (state.account.totalCompleted || 0) + 1;
-        Progression.saveAccount(state.account);
+        if (Progression.recordTaskCompletion) {
+          Progression.recordTaskCompletion(state.account, task, earnedXp);
+        } else {
+          Progression.saveAccount(state.account);
+        }
       }
       handleXpGain(earnedXp, '+' + earnedXp + ' XP' + (mult > 1 ? ' (🪙 2× Boost!)' : ''));
     }
@@ -5234,7 +5367,7 @@
   function renderAccountModal() {
     if (!state.account) return;
     var info = Progression.getLevelInfo(state.account.xp);
-    elAccountHeroAvatar.textContent = state.account.avatar;
+    renderAvatarInto(elAccountHeroAvatar, state.account);
     elAccountRankBadge.textContent = info.rank;
     elAccountLevelBadge.textContent = 'Level ' + info.level;
     elAccountXpFill.style.width = info.pct + '%';
@@ -5408,12 +5541,44 @@
       var nextSort = elCardSortSelect.value;
       if (['manual', 'due', 'rarity', 'newest'].indexOf(nextSort) === -1) nextSort = 'manual';
       state.sortBy = nextSort;
+      syncSortDropdownUi();
       try {
         localStorage.setItem(SORT_STORAGE_KEY, nextSort);
       } catch (e) {}
       renderGrid();
       if (!isDemoPreviewMode && window.BreuerCloud) {
         window.BreuerCloud.schedulePush();
+      }
+    });
+  }
+  if (elSortDropdownBtn && elSortDropdownMenu) {
+    elSortDropdownBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = elSortDropdownMenu.hidden;
+      elSortDropdownMenu.hidden = !willOpen;
+      elSortDropdownBtn.classList.toggle('is-open', willOpen);
+      elSortDropdownBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    elSortDropdownMenu.querySelectorAll('.sort-dropdown-option').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var val = btn.getAttribute('data-sort') || 'manual';
+        if (elCardSortSelect) {
+          elCardSortSelect.value = val;
+          elCardSortSelect.dispatchEvent(new Event('change'));
+        }
+        syncSortDropdownUi();
+        closeSortDropdown();
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (elSortDropdownWrap && !elSortDropdownWrap.contains(e.target)) {
+        closeSortDropdown();
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && elSortDropdownMenu && !elSortDropdownMenu.hidden) {
+        closeSortDropdown();
       }
     });
   }
@@ -5901,8 +6066,17 @@
     var isCat = state.cardColorMode === 'category';
     document.body.classList.toggle('is-card-category-gradient', isCat);
     if (elCardColorModeBtn) {
-      elCardColorModeBtn.textContent = isCat ? '🎨 Kartenfarbe: Kategorie' : '🎨 Kartenfarbe: SKB-Rot';
+      var titleColor = isCat ? 'Kartenfarbe: Kategorie' : 'Kartenfarbe: SKB-Rot';
+      var descColor = isCat
+        ? 'Karten zeigen ihre Kategorie-Farbe · Klicken für SKB-Rot'
+        : 'Karten einheitlich in SKB-Rot · Klicken für Kategorie-Farben';
+      elCardColorModeBtn.setAttribute('data-hover-title', titleColor);
+      elCardColorModeBtn.setAttribute('data-hover-desc', descColor);
+      elCardColorModeBtn.title = titleColor;
+      elCardColorModeBtn.setAttribute('aria-label', titleColor);
       elCardColorModeBtn.setAttribute('aria-pressed', String(isCat));
+      elCardColorModeBtn.classList.toggle('is-active', isCat);
+      if (hoveredDevMenuBtn === elCardColorModeBtn) updateDevMenuHoverInfo(elCardColorModeBtn);
     }
   }
 
@@ -5910,13 +6084,151 @@
     var isSym = state.deckLayoutMode === 'symmetric';
     document.body.classList.toggle('is-symmetric-deck-bar', isSym);
     if (elDeckLayoutModeBtn) {
-      elDeckLayoutModeBtn.textContent = isSym ? '📐 Deck-Leiste: Symmetrisch' : '📐 Deck-Leiste: Standard';
+      var titleLayout = isSym ? 'Deck-Leiste: Symmetrisch' : 'Deck-Leiste: Standard';
+      var descLayout = isSym
+        ? 'Zentrierte Deck-Leiste mit Stickern rechts · Klicken für Standard'
+        : 'Kompakte Deck-Leiste links · Klicken für Symmetrisch';
+      elDeckLayoutModeBtn.setAttribute('data-hover-title', titleLayout);
+      elDeckLayoutModeBtn.setAttribute('data-hover-desc', descLayout);
+      elDeckLayoutModeBtn.title = titleLayout;
+      elDeckLayoutModeBtn.setAttribute('aria-label', titleLayout);
       elDeckLayoutModeBtn.setAttribute('aria-pressed', String(isSym));
+      elDeckLayoutModeBtn.classList.toggle('is-active', isSym);
+      if (hoveredDevMenuBtn === elDeckLayoutModeBtn) updateDevMenuHoverInfo(elDeckLayoutModeBtn);
     }
     if (typeof applyDesktopStickerFanLayout === 'function') {
       applyDesktopStickerFanLayout();
     }
+    if (typeof renderProjectDeckBar === 'function') {
+      renderProjectDeckBar();
+    }
   }
+
+  // Mechanische Tastensounds (8 geslicete Keycap-Klick-Samples mit Pool & Settings-Toggle)
+  var soundEnabled = true;
+  try {
+    var storedSoundPref = localStorage.getItem(SOUND_ENABLED_KEY);
+    if (storedSoundPref === '0' || storedSoundPref === 'false') {
+      soundEnabled = false;
+    }
+  } catch (e) {}
+
+  var KEYCAP_SOUND_FILES = [
+    'assets/sfx/key-1.wav',
+    'assets/sfx/key-2.wav',
+    'assets/sfx/key-3.wav',
+    'assets/sfx/key-4.wav',
+    'assets/sfx/key-5.wav',
+    'assets/sfx/key-6.wav',
+    'assets/sfx/key-7.wav',
+    'assets/sfx/key-8.wav'
+  ];
+  var keycapSoundPool = [];
+  var lastKeycapSoundIdx = -1;
+
+  function ensureKeycapSoundPool() {
+    if (keycapSoundPool.length || typeof Audio === 'undefined') return;
+    KEYCAP_SOUND_FILES.forEach(function (src) {
+      var pair = [];
+      for (var k = 0; k < 2; k++) {
+        try {
+          var a = new Audio(src);
+          a.preload = 'auto';
+          a.volume = 0.55;
+          pair.push(a);
+        } catch (err) {}
+      }
+      if (pair.length) keycapSoundPool.push({ pair: pair, cursor: 0 });
+    });
+  }
+
+  function playKeycapClickSound() {
+    if (!soundEnabled) return;
+    ensureKeycapSoundPool();
+    if (!keycapSoundPool.length) return;
+    var idx = Math.floor(Math.random() * keycapSoundPool.length);
+    if (keycapSoundPool.length > 1 && idx === lastKeycapSoundIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (keycapSoundPool.length - 1))) % keycapSoundPool.length;
+    }
+    lastKeycapSoundIdx = idx;
+    var bucket = keycapSoundPool[idx];
+    var audio = bucket.pair[bucket.cursor];
+    bucket.cursor = (bucket.cursor + 1) % bucket.pair.length;
+    if (!audio) return;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.playbackRate = 0.97 + Math.random() * 0.06;
+      var p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (err) {}
+  }
+
+  function syncSoundToggleUi() {
+    if (!elSoundToggleBtn) return;
+    var isMuted = !soundEnabled;
+    var titleText = isMuted ? 'Tastensounds: Stumm' : 'Tastensounds: An';
+    var descText = isMuted
+      ? 'Tipp-Sounds stummgeschaltet · Klicken zum Aktivieren'
+      : 'Tipp-Sounds in Textfeldern aktiv · Klicken zum Stummschalten';
+    elSoundToggleBtn.classList.toggle('is-active', isMuted);
+    elSoundToggleBtn.setAttribute('aria-pressed', String(isMuted));
+    elSoundToggleBtn.setAttribute('data-hover-title', titleText);
+    elSoundToggleBtn.setAttribute('data-hover-desc', descText);
+    elSoundToggleBtn.title = titleText;
+    elSoundToggleBtn.setAttribute('aria-label', titleText);
+    var onSvg = elSoundToggleBtn.querySelector('.icon-sound-on');
+    var offSvg = elSoundToggleBtn.querySelector('.icon-sound-off');
+    if (onSvg) {
+      if (isMuted) onSvg.setAttribute('hidden', '');
+      else onSvg.removeAttribute('hidden');
+    }
+    if (offSvg) {
+      if (isMuted) offSvg.removeAttribute('hidden');
+      else offSvg.setAttribute('hidden', '');
+    }
+    if (hoveredDevMenuBtn === elSoundToggleBtn) updateDevMenuHoverInfo(elSoundToggleBtn);
+  }
+
+  if (elSoundToggleBtn) {
+    elSoundToggleBtn.addEventListener('click', function () {
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem(SOUND_ENABLED_KEY, soundEnabled ? '1' : '0');
+      } catch (e) {}
+      syncSoundToggleUi();
+      if (soundEnabled) playKeycapClickSound();
+    });
+  }
+
+  var IGNORED_TYPING_KEYS = {
+    Shift: true, Control: true, Alt: true, AltGraph: true, Meta: true,
+    CapsLock: true, Tab: true, Escape: true, Dead: true,
+    ArrowUp: true, ArrowDown: true, ArrowLeft: true, ArrowRight: true,
+    Home: true, End: true, PageUp: true, PageDown: true
+  };
+  var TEXT_INPUT_TYPES = {
+    '': true, text: true, search: true, email: true, password: true, url: true, tel: true, number: true
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (!soundEnabled || !e.target) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || IGNORED_TYPING_KEYS[e.key]) return;
+    var t = e.target;
+    var isTextField = false;
+    if (t.isContentEditable) {
+      isTextField = true;
+    } else if (t.tagName === 'TEXTAREA') {
+      isTextField = !t.readOnly && !t.disabled;
+    } else if (t.tagName === 'INPUT') {
+      var inputType = (t.type || '').toLowerCase();
+      isTextField = !t.readOnly && !t.disabled && !!TEXT_INPUT_TYPES[inputType];
+    }
+    if (!isTextField) return;
+    playKeycapClickSound();
+  }, true);
+
+  ensureKeycapSoundPool();
 
   function openItemsModal() {
     if (state.account && (state.account.packsAvailable || 0) > 0 && (state.account.inventory || []).length === 0) {
@@ -6829,7 +7141,7 @@
     var n = items.length;
     if (!n) return;
     var isSym = document.body.classList.contains('is-symmetric-deck-bar');
-    if (!isSym) {
+    if (!isSym && !desktopStickerHovered) {
       items.forEach(function (el) {
         el.style.removeProperty('--tx');
         el.style.removeProperty('--ty');
@@ -6850,20 +7162,35 @@
       var edgeFade = Math.max(0, Math.min(1, (half - Math.abs(u)) / 0.45));
       var op = edgeFade * edgeFade * (3 - 2 * edgeFade);
       var tx, ty, rot, sc;
-      if (desktopStickerHovered) {
-        var angleRad = u * (26 * Math.PI / 180);
-        var radius = 178;
-        var hoverFade = Math.max(0, Math.min(1, (2.15 - Math.abs(u)) / 0.6));
-        op = hoverFade * hoverFade * (3 - 2 * hoverFade);
-        tx = -74 + radius * Math.cos(angleRad);
-        ty = -36 + radius * Math.sin(angleRad);
-        rot = u * 16;
-        sc = 0.99 - 0.04 * (Math.abs(u) / 1.5) - (1 - op) * 0.14;
+      if (isSym) {
+        if (desktopStickerHovered) {
+          var angleRad = u * (26 * Math.PI / 180);
+          var radius = 178;
+          var hoverFade = Math.max(0, Math.min(1, (2.15 - Math.abs(u)) / 0.6));
+          op = hoverFade * hoverFade * (3 - 2 * hoverFade);
+          tx = -74 + radius * Math.cos(angleRad);
+          ty = -36 + radius * Math.sin(angleRad);
+          rot = u * 16;
+          sc = 0.99 - 0.04 * (Math.abs(u) / 1.5) - (1 - op) * 0.14;
+        } else {
+          tx = -11 - 14 * (norm * norm);
+          ty = u * 25.6;
+          rot = u * 5;
+          sc = 0.87 - 0.03 * (norm * norm) - (1 - op) * 0.1;
+        }
+      } else if (desktopStickerHovered) {
+        var hoverFadeStd = Math.max(0, Math.min(1, (2.45 - Math.abs(u)) / 0.55));
+        op = hoverFadeStd * hoverFadeStd * (3 - 2 * hoverFadeStd);
+        var arch = 1 - Math.min(1, (u * u) / 6.25);
+        tx = -195 + u * 74;
+        ty = -18 - arch * 34;
+        rot = u * 5.5;
+        sc = 1.0 - 0.03 * Math.abs(u) - (1 - op) * 0.14;
       } else {
-        tx = -11 - 14 * (norm * norm);
-        ty = u * 25.6;
-        rot = u * 5;
-        sc = 0.87 - 0.03 * (norm * norm) - (1 - op) * 0.1;
+        tx = -46 + norm * 52;
+        ty = -14 + (norm * norm) * 32 - Math.cos(norm * Math.PI) * 14;
+        rot = norm * 12;
+        sc = 0.96 - 0.04 * (norm * norm) - (1 - op) * 0.1;
       }
       el.style.setProperty('--tx', tx.toFixed(1) + 'px');
       el.style.setProperty('--ty', ty.toFixed(1) + 'px');
@@ -6930,7 +7257,7 @@
       hideDeckStickerInfo();
     });
     elDeckStickerPile.addEventListener('wheel', function (e) {
-      if (isMobileDeckViewport() || !document.body.classList.contains('is-symmetric-deck-bar')) return;
+      if (isMobileDeckViewport()) return;
       e.preventDefault();
       e.stopPropagation();
       hideDesktopStickerScrollCue();
@@ -7265,7 +7592,7 @@
           closingAnimDeckId = (prevActiveId && prevActiveId !== 'unassigned') ? prevActiveId : null;
           closedHoverLockDeckId = isClosing ? nextId : null;
           state.activeDeckId = isClosing ? 'unassigned' : nextId;
-          if (state.filterStatus === 'today' || state.filterStatus === 'archive') {
+          if (state.filterStatus === 'today' || state.filterStatus === 'archive' || state.filterStatus === 'all') {
             state.filterStatus = 'open';
             syncTabButtons();
           }
@@ -8479,6 +8806,7 @@
     state.gridOrder = baseOrder;
     state.sortBy = 'manual';
     if (elCardSortSelect) elCardSortSelect.value = 'manual';
+    syncSortDropdownUi();
     try {
       localStorage.setItem(SORT_STORAGE_KEY, 'manual');
     } catch (e) {}
@@ -9229,6 +9557,7 @@
   syncBagButtonUi();
   syncCardColorModeUi();
   syncDeckLayoutModeUi();
+  syncSoundToggleUi();
   syncLastBackupMetaUi();
   loadState();
   initHistory();
@@ -9257,13 +9586,17 @@
         elCloudAuthBtn.title = 'Angemeldet als ' + (st.username || 'Benutzer') + ' · Geräte-Sync aktiv';
       } else if (st.mode === 'syncing') {
         elCloudAuthBtn.title = 'Synchronisiere mit Cloud...';
+      } else if (st.mode === 'offline') {
+        elCloudAuthBtn.title = st.pendingChanges
+          ? 'Offline · Änderungen für Cloud-Sync vorgemerkt'
+          : 'Offline-Modus';
       } else if (st.mode === 'error') {
         elCloudAuthBtn.title = 'Sync-Fehler: ' + (st.error || 'Unbekannt');
       } else {
         elCloudAuthBtn.title = 'Anmelden für Geräte-Sync (PC & iPhone)';
       }
     }
-    var loggedIn = st.mode === 'ready' || st.mode === 'syncing' || (st.mode === 'error' && !!st.username);
+    var loggedIn = st.mode === 'ready' || st.mode === 'syncing' || ((st.mode === 'error' || st.mode === 'offline') && !!st.username);
     if (elAccountCloudStatus) {
       if (st.mode === 'ready') {
         var tStr = formatCloudTime(st.lastSyncIso);
@@ -9273,7 +9606,9 @@
       } else if (st.mode === 'error' && st.username) {
         elAccountCloudStatus.textContent = '@' + st.username + ' · Sync-Fehler: ' + (st.error || 'Verbindung prüfen');
       } else if (st.mode === 'offline') {
-        elAccountCloudStatus.textContent = 'Offline · Änderungen werden lokal gepuffert.';
+        elAccountCloudStatus.textContent = st.pendingChanges
+          ? 'Offline · Ungesicherte Änderungen werden gesynct, sobald du wieder online bist.'
+          : 'Offline · Änderungen werden lokal gepuffert.';
       } else {
         elAccountCloudStatus.textContent = 'Nicht angemeldet · Daten werden nur lokal in diesem Browser gespeichert.';
       }
@@ -9400,7 +9735,7 @@
       if (prefs.sortBy && ['manual', 'due', 'rarity', 'newest'].indexOf(prefs.sortBy) !== -1) {
         state.sortBy = prefs.sortBy;
         if (elCardSortSelect) elCardSortSelect.value = state.sortBy;
-  if (elAppVersionLabel) elAppVersionLabel.textContent = 'CueCards v' + APP_VERSION;
+    syncSortDropdownUi();
         try { localStorage.setItem(SORT_STORAGE_KEY, state.sortBy); } catch (e) {}
       }
       if (prefs.cardColorMode === 'skb') {
@@ -9513,11 +9848,35 @@
     }
   });
 
+  function clearLocalProfileAndData() {
+    state.decks = createStarterDecks();
+    state.tasks = [];
+    state.activeDeckId = 'all';
+    state.stagedDiscardIds = [];
+    state.gridOrder = [];
+    state.account = Progression.resetLocalAccount ? Progression.resetLocalAccount(true) : Progression.createDefaultAccount();
+    saveDecks();
+    saveState();
+    populateDeckSelects();
+    renderProjectDeckBar();
+    renderGrid();
+    updateHeaderStats();
+    updateHydrationUi();
+    if (elAccountModal && !elAccountModal.hidden) renderAccountModal();
+  }
+
+  window.CueCardsStats = function () {
+    return Progression.computeStats
+      ? Progression.computeStats(state.tasks, state.decks, state.account)
+      : null;
+  };
+
   if (window.BreuerCloud) {
     window.BreuerCloud.init({
       getSnapshot: getCloudSnapshot,
       applySnapshot: applyCloudSnapshot,
-      onStatusChange: updateCloudUiStatus
+      onStatusChange: updateCloudUiStatus,
+      onClearLocalData: clearLocalProfileAndData
     });
   }
 

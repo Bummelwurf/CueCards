@@ -593,6 +593,11 @@ body.is-card-category-gradient .poke-card[data-element="orga"]:not(.is-energy-ca
 }
 
 .card-art-img.is-custom-img,
+.fullart-img.is-custom-img {
+  opacity: 0.75;
+}
+
+.card-art-img.is-custom-img,
 .custom-bw-img,
 .fullart-img.is-custom-img {
   transform: translate(var(--img-x, 0%), var(--img-y, 0%)) scale(var(--img-zoom, 1));

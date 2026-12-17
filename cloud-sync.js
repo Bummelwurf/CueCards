@@ -11,6 +11,9 @@
   var SELF_ECHO_WINDOW_MS = 1400;
   var PUSH_DEBOUNCE_MS = 650;
   var REALTIME_PULL_DEBOUNCE_MS = 350;
+  var PENDING_PUSH_KEY = 'cuecards_pending_push_v1';
+  var SYNC_BROADCAST_KEY = 'cuecards_sync_broadcast_v1';
+  var RETRY_DELAYS_MS = [5000, 15000, 30000];
 
   var client = null;
   var hooks = null;
@@ -20,18 +23,103 @@
   var knownTaskIds = {};
   var pushTimer = null;
   var pullTimer = null;
+  var retryTimer = null;
+  var retryAttempt = 0;
   var isPushing = false;
   var queuedPush = false;
   var isPulling = false;
   var lastPushTs = 0;
   var lastSyncIso = '';
   var realtimeChannel = null;
+  var listenersBound = false;
   var statusState = {
     mode: 'logged_out', // 'logged_out' | 'ready' | 'syncing' | 'error' | 'offline'
     username: '',
     lastSyncIso: '',
-    error: ''
+    error: '',
+    pendingChanges: false
   };
+
+  function isBrowserOnline() {
+    return typeof navigator === 'undefined' || navigator.onLine !== false;
+  }
+
+  function readPendingPush() {
+    try {
+      var raw = localStorage.getItem(PENDING_PUSH_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasPendingPush() {
+    if (!currentUser) return false;
+    var p = readPendingPush();
+    return !!(p && p.userId === currentUser.id);
+  }
+
+  function markPendingPush() {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(PENDING_PUSH_KEY, JSON.stringify({
+        userId: currentUser.id,
+        ts: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function clearPendingPush() {
+    try {
+      localStorage.removeItem(PENDING_PUSH_KEY);
+    } catch (e) {}
+  }
+
+  function clearRetryTimer(resetCount) {
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    if (resetCount) retryAttempt = 0;
+  }
+
+  function scheduleRetryPush() {
+    if (!client || !currentUser || !isBrowserOnline()) return;
+    if (retryAttempt >= RETRY_DELAYS_MS.length) return;
+    clearRetryTimer(false);
+    var delay = RETRY_DELAYS_MS[retryAttempt];
+    retryAttempt += 1;
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      if (currentUser && isBrowserOnline()) {
+        pushToCloud(true);
+      }
+    }, delay);
+  }
+
+  function broadcastSyncEvent(type) {
+    try {
+      localStorage.setItem(SYNC_BROADCAST_KEY, JSON.stringify({
+        type: type,
+        userId: currentUser ? currentUser.id : '',
+        username: currentUsername || '',
+        ts: Date.now(),
+        nonce: Math.random().toString(36).slice(2)
+      }));
+    } catch (e) {}
+  }
+
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.error_description || err).toLowerCase();
+    return msg.indexOf('failed to fetch') !== -1 ||
+      msg.indexOf('network') !== -1 ||
+      msg.indexOf('load failed') !== -1 ||
+      msg.indexOf('err_internet_disconnected') !== -1 ||
+      msg.indexOf('timeout') !== -1;
+  }
 
   function emitStatus(patch) {
     if (patch) {
@@ -39,13 +127,17 @@
         statusState[k] = patch[k];
       });
     }
+    if (!patch || typeof patch.pendingChanges !== 'boolean') {
+      statusState.pendingChanges = hasPendingPush();
+    }
     if (hooks && typeof hooks.onStatusChange === 'function') {
       try {
         hooks.onStatusChange({
           mode: statusState.mode,
           username: statusState.username,
           lastSyncIso: statusState.lastSyncIso,
-          error: statusState.error
+          error: statusState.error,
+          pendingChanges: !!statusState.pendingChanges
         });
       } catch (e) {}
     }
@@ -184,6 +276,16 @@
 
   function pullFromCloud() {
     if (!client || !currentUser || isPulling) return Promise.resolve(false);
+    if (!isBrowserOnline()) {
+      var pend = hasPendingPush();
+      emitStatus({
+        mode: 'offline',
+        username: currentUsername,
+        error: pend ? 'Offline – Änderungen vorgemerkt' : 'Offline-Modus',
+        pendingChanges: pend
+      });
+      return Promise.resolve(false);
+    }
     isPulling = true;
     emitStatus({ mode: 'syncing', error: '' });
     var uid = currentUser.id;
@@ -260,17 +362,38 @@
       return true;
     }).catch(function (err) {
       isPulling = false;
-      emitStatus({
-        mode: 'error',
-        username: currentUsername,
-        error: translateError(err)
-      });
+      if (!isBrowserOnline() || isNetworkError(err)) {
+        var pend = hasPendingPush();
+        emitStatus({
+          mode: 'offline',
+          username: currentUsername,
+          error: pend ? 'Offline – Änderungen vorgemerkt' : 'Offline-Modus',
+          pendingChanges: pend
+        });
+      } else {
+        emitStatus({
+          mode: 'error',
+          username: currentUsername,
+          error: translateError(err)
+        });
+      }
       return false;
     });
   }
 
   function pushToCloud(forceImmediate) {
     if (!client || !currentUser || !hooks || typeof hooks.getSnapshot !== 'function') {
+      return Promise.resolve(false);
+    }
+    if (!isBrowserOnline()) {
+      markPendingPush();
+      clearRetryTimer(false);
+      emitStatus({
+        mode: 'offline',
+        username: currentUsername || extractUsername(currentUser, 'Benutzer'),
+        error: 'Offline – Änderungen vorgemerkt',
+        pendingChanges: true
+      });
       return Promise.resolve(false);
     }
     if (isPushing) {
@@ -298,7 +421,7 @@
     var profilePayload = {
       id: uid,
       username: uname,
-      display_name: account.name || uname || 'Trainer',
+      display_name: account.name || uname || 'Profil',
       avatar: account.avatar || '🔴',
       progression: account,
       ui_prefs: uiPrefs,
@@ -367,6 +490,8 @@
       }
       knownDeckIds = currentDeckMap;
       knownTaskIds = currentTaskMap;
+      clearPendingPush();
+      clearRetryTimer(true);
       lastPushTs = Date.now();
       lastSyncIso = new Date().toISOString();
       isPushing = false;
@@ -374,8 +499,10 @@
         mode: 'ready',
         username: uname,
         lastSyncIso: lastSyncIso,
-        error: ''
+        error: '',
+        pendingChanges: false
       });
+      broadcastSyncEvent('pushed');
       if (queuedPush) {
         queuedPush = false;
         schedulePush();
@@ -384,17 +511,45 @@
     }).catch(function (err) {
       isPushing = false;
       queuedPush = false;
-      emitStatus({
-        mode: 'error',
-        username: uname,
-        error: translateError(err)
-      });
+      if (!isBrowserOnline() || isNetworkError(err)) {
+        markPendingPush();
+        emitStatus({
+          mode: 'offline',
+          username: uname,
+          error: 'Offline – Änderungen vorgemerkt',
+          pendingChanges: true
+        });
+        if (isBrowserOnline()) {
+          scheduleRetryPush();
+        }
+      } else {
+        emitStatus({
+          mode: 'error',
+          username: uname,
+          error: translateError(err),
+          pendingChanges: hasPendingPush()
+        });
+      }
       return false;
     });
   }
 
   function schedulePush() {
     if (!client || !currentUser) return;
+    markPendingPush();
+    if (!isBrowserOnline()) {
+      if (pushTimer) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+      }
+      emitStatus({
+        mode: 'offline',
+        username: currentUsername,
+        error: 'Offline – Änderungen vorgemerkt',
+        pendingChanges: true
+      });
+      return;
+    }
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
       pushTimer = null;
@@ -408,18 +563,23 @@
       currentUsername = '';
       knownDeckIds = {};
       knownTaskIds = {};
+      clearRetryTimer(true);
       teardownRealtime();
       emitStatus({
         mode: 'logged_out',
         username: '',
         lastSyncIso: '',
-        error: ''
+        error: '',
+        pendingChanges: false
       });
       return Promise.resolve(false);
     }
     currentUser = session.user;
     currentUsername = extractUsername(session.user, '');
     setupRealtime(currentUser.id);
+    if (hasPendingPush() && isBrowserOnline()) {
+      return pushToCloud(true);
+    }
     return pullFromCloud();
   }
 
@@ -496,7 +656,8 @@
     });
   }
 
-  function signOut() {
+  function signOut(opts) {
+    var options = (opts && typeof opts === 'object') ? opts : {};
     if (pushTimer) {
       clearTimeout(pushTimer);
       pushTimer = null;
@@ -505,44 +666,143 @@
       clearTimeout(pullTimer);
       pullTimer = null;
     }
+    clearRetryTimer(true);
     var sb = ensureClient();
     teardownRealtime();
     currentUser = null;
     currentUsername = '';
     knownDeckIds = {};
     knownTaskIds = {};
+    if (options.clearLocal) {
+      clearPendingPush();
+      if (hooks && typeof hooks.onClearLocalData === 'function') {
+        try {
+          hooks.onClearLocalData();
+        } catch (e) {}
+      }
+    }
     emitStatus({
       mode: 'logged_out',
       username: '',
       lastSyncIso: '',
-      error: ''
+      error: '',
+      pendingChanges: false
     });
-    if (!sb) return Promise.resolve();
+    if (!options.fromBroadcast) {
+      broadcastSyncEvent('signed_out');
+    }
+    if (!sb || options.fromBroadcast) return Promise.resolve();
     return sb.auth.signOut().catch(function () {});
+  }
+
+  function changePassword(newPassword) {
+    var sb = ensureClient();
+    if (!sb || !currentUser) {
+      return Promise.reject(new Error('Bitte melde dich zuerst an, um dein Passwort zu ändern.'));
+    }
+    var pw = String(newPassword || '');
+    if (pw.length < 6) {
+      return Promise.reject(new Error('Neues Passwort muss mindestens 6 Zeichen lang sein.'));
+    }
+    return sb.auth.updateUser({ password: pw }).then(function (res) {
+      if (res && res.error) throw new Error(translateError(res.error));
+      return { ok: true };
+    }).catch(function (err) {
+      throw new Error(translateError(err));
+    });
+  }
+
+  function getAccountMeta() {
+    return {
+      userId: currentUser ? currentUser.id : '',
+      username: currentUsername || statusState.username || '',
+      email: (currentUser && currentUser.email) ? currentUser.email : '',
+      createdAt: (currentUser && currentUser.created_at) ? currentUser.created_at : '',
+      lastSyncIso: statusState.lastSyncIso || lastSyncIso || '',
+      isLoggedIn: !!currentUser,
+      isOnline: isBrowserOnline(),
+      pendingChanges: hasPendingPush()
+    };
+  }
+
+  function bindGlobalListeners() {
+    if (listenersBound) return;
+    listenersBound = true;
+
+    function flushPendingOnExit() {
+      if (pushTimer && currentUser && isBrowserOnline()) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+        pushToCloud(true);
+      }
+    }
+
+    global.addEventListener('online', function () {
+      if (!currentUser) return;
+      clearRetryTimer(true);
+      if (hasPendingPush()) {
+        pushToCloud(true);
+      } else {
+        pullFromCloud();
+      }
+    });
+
+    global.addEventListener('offline', function () {
+      if (!currentUser) return;
+      var pend = hasPendingPush();
+      emitStatus({
+        mode: 'offline',
+        username: currentUsername,
+        error: pend ? 'Offline – Änderungen vorgemerkt' : 'Offline-Modus',
+        pendingChanges: pend
+      });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && currentUser) {
+        if (hasPendingPush() && isBrowserOnline()) {
+          pushToCloud(true);
+        } else if (!isPushing) {
+          pullFromCloud();
+        }
+      }
+    });
+
+    global.addEventListener('pagehide', flushPendingOnExit);
+    global.addEventListener('beforeunload', flushPendingOnExit);
+
+    global.addEventListener('storage', function (e) {
+      if (!e || e.key !== SYNC_BROADCAST_KEY || !e.newValue) return;
+      try {
+        var msg = JSON.parse(e.newValue);
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'signed_out' && currentUser) {
+          signOut({ fromBroadcast: true });
+        } else if (msg.type === 'pushed' && currentUser && !isPushing && isBrowserOnline()) {
+          pullFromCloud();
+        }
+      } catch (err) {}
+    });
   }
 
   function init(userHooks) {
     hooks = userHooks || {};
     var sb = ensureClient();
     if (!sb) {
-      emitStatus({ mode: 'offline', username: '', lastSyncIso: '', error: 'Offline-Modus' });
+      emitStatus({ mode: 'offline', username: '', lastSyncIso: '', error: 'Offline-Modus', pendingChanges: false });
       return Promise.resolve(false);
     }
 
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && currentUser && !isPushing) {
-        pullFromCloud();
-      }
-    });
+    bindGlobalListeners();
 
     return sb.auth.getSession().then(function (res) {
       if (res && res.data && res.data.session) {
         return onSessionReady(res.data.session);
       }
-      emitStatus({ mode: 'logged_out', username: '', lastSyncIso: '', error: '' });
+      emitStatus({ mode: 'logged_out', username: '', lastSyncIso: '', error: '', pendingChanges: false });
       return false;
     }).catch(function () {
-      emitStatus({ mode: 'logged_out', username: '', lastSyncIso: '', error: '' });
+      emitStatus({ mode: 'logged_out', username: '', lastSyncIso: '', error: '', pendingChanges: false });
       return false;
     });
   }
@@ -552,6 +812,8 @@
     signIn: signIn,
     signUp: signUp,
     signOut: signOut,
+    changePassword: changePassword,
+    getAccountMeta: getAccountMeta,
     pullFromCloud: pullFromCloud,
     pushToCloud: function () { return pushToCloud(true); },
     schedulePush: schedulePush,
@@ -561,7 +823,8 @@
         username: statusState.username,
         lastSyncIso: statusState.lastSyncIso,
         error: statusState.error,
-        isLoggedIn: !!currentUser
+        isLoggedIn: !!currentUser,
+        pendingChanges: hasPendingPush()
       };
     }
   };

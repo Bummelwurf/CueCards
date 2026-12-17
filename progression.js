@@ -1,5 +1,5 @@
 /* =========================================================
-   PokéTask · Account-, Level- & TCG Item-System
+   CueCards · Profil-, Level-, Statistik- & Item-System
    100 % file://-kompatibel (localStorage Persistenz)
    ========================================================= */
 
@@ -80,11 +80,48 @@
   }
 
   function getRankForLevel(level) {
-    if (level >= 15) return 'SKB-Champion';
+    if (level >= 15) return 'CueCards-Champion';
     if (level >= 10) return 'Holo-Meister';
     if (level >= 6) return 'Deck-Taktiker';
     if (level >= 3) return 'Karten-Sammler';
-    return 'Anfänger';
+    return 'Starter';
+  }
+
+  function isImageAvatar(val) {
+    if (typeof val !== 'string') return false;
+    var s = val.trim();
+    return s.indexOf('data:image/') === 0 || /^https?:\/\//i.test(s);
+  }
+
+  function isValidHexColor(val) {
+    return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+  }
+
+  function clampNumber(val, min, max, fallback) {
+    var n = Number(val);
+    if (!isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function pruneCompletedHistory(history) {
+    var out = {};
+    if (!history || typeof history !== 'object') return out;
+    var today = todayStr();
+    Object.keys(history).forEach(function (dateKey) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+      var ageDays = diffDays(dateKey, today);
+      if (ageDays >= -1 && ageDays <= 90) {
+        var entry = history[dateKey];
+        if (entry && typeof entry === 'object') {
+          out[dateKey] = {
+            count: Math.max(0, Math.round(Number(entry.count) || 0)),
+            effort: Math.max(0, Math.round(Number(entry.effort) || 0)),
+            xp: Math.max(0, Math.round(Number(entry.xp) || 0))
+          };
+        }
+      }
+    });
+    return out;
   }
 
   function getLevelInfo(xp) {
@@ -134,11 +171,18 @@
   function createDefaultAccount() {
     var today = todayStr();
     return {
-      name: 'Trainer',
+      name: 'Profil',
       avatar: '🔴',
+      avatarZoom: 1,
+      avatarOffsetX: 0,
+      avatarOffsetY: 0,
+      role: '',
+      bio: '',
+      accentColor: '#CD1719',
       xp: 0,
       totalCompleted: 0,
       streak: 1,
+      bestStreak: 1,
       lastActiveDate: today,
       claimedDailyPackDate: today,
       streakShield: false,
@@ -148,6 +192,7 @@
       bottlesDate: today,
       dailyWaterDate: today,
       bottlesDrunk: [false, false, false],
+      completedHistory: {},
       inventory: [
         makeItemInstance('rare_candy'),
         makeItemInstance('amulet_coin'),
@@ -161,10 +206,10 @@
     };
   }
 
-  function saveAccount(account) {
+  function saveAccount(account, silent) {
     try {
       localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
-      if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+      if (!silent && typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
         global.dispatchEvent(new global.CustomEvent('breuer:progression-changed'));
       }
     } catch (e) {
@@ -193,11 +238,23 @@
     }
 
     // Felder absichern
-    if (typeof account.name !== 'string' || !account.name.trim()) account.name = 'Trainer';
-    if (AVATARS.indexOf(account.avatar) === -1) account.avatar = AVATARS[0];
+    if (typeof account.name !== 'string' || !account.name.trim()) account.name = 'Profil';
+    if (!isImageAvatar(account.avatar) && AVATARS.indexOf(account.avatar) === -1) account.avatar = AVATARS[0];
+    account.avatarZoom = clampNumber(account.avatarZoom, 1, 3, 1);
+    account.avatarOffsetX = clampNumber(account.avatarOffsetX, -50, 50, 0);
+    account.avatarOffsetY = clampNumber(account.avatarOffsetY, -50, 50, 0);
+    if (typeof account.role !== 'string') account.role = '';
+    account.role = account.role.slice(0, 40);
+    if (typeof account.bio !== 'string') account.bio = '';
+    account.bio = account.bio.slice(0, 140);
+    if (!isValidHexColor(account.accentColor)) account.accentColor = '#CD1719';
     if (typeof account.xp !== 'number' || account.xp < 0) account.xp = 0;
     if (typeof account.totalCompleted !== 'number' || account.totalCompleted < 0) account.totalCompleted = 0;
     if (typeof account.streak !== 'number' || account.streak < 1) account.streak = 1;
+    if (typeof account.bestStreak !== 'number' || account.bestStreak < account.streak) {
+      account.bestStreak = Math.max(1, account.streak);
+    }
+    account.completedHistory = pruneCompletedHistory(account.completedHistory);
     if (typeof account.streakShield !== 'boolean') account.streakShield = false;
     if (typeof account.packsAvailable !== 'number' || account.packsAvailable < 0) account.packsAvailable = 0;
     if (!Array.isArray(account.inventory)) account.inventory = [];
@@ -236,6 +293,7 @@
       var gap = diffDays(account.lastActiveDate, today);
       if (gap === 1) {
         account.streak += 1;
+        account.bestStreak = Math.max(account.bestStreak || 1, account.streak);
         account.lastActiveDate = today;
       } else if (gap > 1) {
         if (account.streakShield) {
@@ -369,10 +427,227 @@
     };
   }
 
+  function compressAvatarFile(file, opts) {
+    return new Promise(function (resolve, reject) {
+      if (!file) {
+        reject(new Error('Keine Bilddatei ausgewählt.'));
+        return;
+      }
+      var options = opts || {};
+      var size = clampNumber(options.size, 64, 512, 256);
+      var quality = clampNumber(options.quality, 0.4, 0.95, 0.82);
+
+      var reader = new FileReader();
+      reader.onerror = function () {
+        reject(new Error('Bilddatei konnte nicht gelesen werden.'));
+      };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () {
+          reject(new Error('Ungültiges Bildformat.'));
+        };
+        img.onload = function () {
+          try {
+            var canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            var ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Canvas nicht verfügbar.'));
+              return;
+            }
+            var sw = img.naturalWidth || img.width || size;
+            var sh = img.naturalHeight || img.height || size;
+            var side = Math.min(sw, sh);
+            var sx = Math.max(0, Math.round((sw - side) / 2));
+            var sy = Math.max(0, Math.round((sh - side) / 2));
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+            var dataUrl = '';
+            try {
+              dataUrl = canvas.toDataURL('image/webp', quality);
+            } catch (e) {}
+            if (!dataUrl || dataUrl.indexOf('data:image/webp') !== 0) {
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(dataUrl);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function updateProfile(account, patch) {
+    if (!account || typeof account !== 'object') return account;
+    var p = patch && typeof patch === 'object' ? patch : {};
+    if (typeof p.name === 'string') {
+      var trimmedName = p.name.trim().slice(0, 32);
+      if (trimmedName) account.name = trimmedName;
+    }
+    if (typeof p.role === 'string') {
+      account.role = p.role.trim().slice(0, 40);
+    }
+    if (typeof p.bio === 'string') {
+      account.bio = p.bio.trim().slice(0, 140);
+    }
+    if (typeof p.accentColor === 'string' && isValidHexColor(p.accentColor)) {
+      account.accentColor = p.accentColor.trim();
+    }
+    if (typeof p.avatar === 'string') {
+      if (isImageAvatar(p.avatar) || AVATARS.indexOf(p.avatar) !== -1) {
+        account.avatar = p.avatar;
+      }
+    }
+    if (p.avatarZoom !== undefined) {
+      account.avatarZoom = clampNumber(p.avatarZoom, 1, 3, 1);
+    }
+    if (p.avatarOffsetX !== undefined) {
+      account.avatarOffsetX = clampNumber(p.avatarOffsetX, -50, 50, 0);
+    }
+    if (p.avatarOffsetY !== undefined) {
+      account.avatarOffsetY = clampNumber(p.avatarOffsetY, -50, 50, 0);
+    }
+    saveAccount(account);
+    return account;
+  }
+
+  function recordTaskCompletion(account, task, xpGain) {
+    if (!account || typeof account !== 'object') return account;
+    var today = todayStr();
+    var history = pruneCompletedHistory(account.completedHistory);
+    var cur = history[today] || { count: 0, effort: 0, xp: 0 };
+    var effortVal = (task && typeof task.rarity === 'number') ? Math.max(1, Math.min(6, Math.round(task.rarity))) : 1;
+    var xpVal = Math.max(0, Math.round(Number(xpGain) || 0));
+
+    cur.count += 1;
+    cur.effort += effortVal;
+    cur.xp += xpVal;
+    history[today] = cur;
+    account.completedHistory = history;
+    saveAccount(account);
+    return account;
+  }
+
+  function computeStats(tasks, decks, account) {
+    var list = Array.isArray(tasks) ? tasks : [];
+    var deckList = Array.isArray(decks) ? decks : [];
+    var acc = account && typeof account === 'object' ? account : createDefaultAccount();
+
+    var today = todayStr();
+    var totalTasks = list.length;
+    var openTasks = 0;
+    var doneTasks = 0;
+    var effortDoneTotal = 0;
+    var effortOpenTotal = 0;
+    var overdueCount = 0;
+    var dueTodayCount = 0;
+    var byCategory = { grafik: 0, web: 0, print: 0, orga: 0 };
+
+    list.forEach(function (t) {
+      if (!t || typeof t !== 'object') return;
+      var effort = (typeof t.rarity === 'number' && !isNaN(t.rarity)) ? Math.max(1, Math.min(6, Math.round(t.rarity))) : 1;
+      var cat = String(t.element || 'orga').toLowerCase();
+      if (cat === 'kampagne') cat = 'grafik';
+      if (byCategory[cat] !== undefined) byCategory[cat] += 1;
+
+      if (t.status === 'done') {
+        doneTasks += 1;
+        effortDoneTotal += effort;
+      } else {
+        openTasks += 1;
+        effortOpenTotal += effort;
+        if (t.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate)) {
+          if (t.dueDate < today) overdueCount += 1;
+          else if (t.dueDate === today) dueTodayCount += 1;
+        }
+      }
+    });
+
+    var activeDecks = 0;
+    var archivedDecks = 0;
+    deckList.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      if (d.archived) archivedDecks += 1;
+      else activeDecks += 1;
+    });
+
+    var history = pruneCompletedHistory(acc.completedHistory);
+    var dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    var last7Days = [];
+    var doneThisWeek = 0;
+    var now = new Date();
+    for (var offset = 6; offset >= 0; offset--) {
+      var dObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      var dKey = todayStr(dObj);
+      var entry = history[dKey];
+      var cnt = entry ? (entry.count || 0) : 0;
+      doneThisWeek += cnt;
+      last7Days.push({
+        date: dKey,
+        label: dayNames[dObj.getDay()],
+        count: cnt,
+        isToday: offset === 0
+      });
+    }
+
+    var doneToday = history[today] ? (history[today].count || 0) : 0;
+    var completionRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+    var lvl = getLevelInfo(acc.xp);
+    var bottlesDoneToday = Array.isArray(acc.bottlesDrunk) && acc.bottlesDate === today
+      ? acc.bottlesDrunk.filter(Boolean).length
+      : 0;
+
+    return {
+      totalTasks: totalTasks,
+      openTasks: openTasks,
+      doneTasks: doneTasks,
+      completionRate: completionRate,
+      activeDecks: activeDecks,
+      archivedDecks: archivedDecks,
+      doneToday: doneToday,
+      doneThisWeek: doneThisWeek,
+      effortDoneTotal: effortDoneTotal,
+      effortOpenTotal: effortOpenTotal,
+      overdueCount: overdueCount,
+      dueTodayCount: dueTodayCount,
+      byCategory: byCategory,
+      last7Days: last7Days,
+      streak: acc.streak || 1,
+      bestStreak: Math.max(acc.bestStreak || 1, acc.streak || 1),
+      level: lvl.level,
+      rank: lvl.rank,
+      xp: lvl.totalXp,
+      xpInLevel: lvl.xpInLevel,
+      xpForNext: lvl.xpForNext,
+      xpPct: lvl.pct,
+      hydration: getCurrentHydration(acc),
+      bottlesDoneToday: bottlesDoneToday
+    };
+  }
+
+  function resetLocalAccount(silent) {
+    var fresh = createDefaultAccount();
+    saveAccount(fresh, !!silent);
+    return fresh;
+  }
+
   global.PoketaskProgression = {
     AVATARS: AVATARS,
     ITEM_CATALOG: ITEM_CATALOG,
     ENERGY_CATALOG: ENERGY_CATALOG,
+    isImageAvatar: isImageAvatar,
+    compressAvatarFile: compressAvatarFile,
+    updateProfile: updateProfile,
+    recordTaskCompletion: recordTaskCompletion,
+    computeStats: computeStats,
+    resetLocalAccount: resetLocalAccount,
     getLevelInfo: getLevelInfo,
     createDefaultAccount: createDefaultAccount,
     loadAccount: loadAccount,
@@ -385,4 +660,5 @@
     ensureDailyWaterRefill: ensureDailyWaterRefill,
     openBoosterPack: openBoosterPack
   };
+  global.CueCardsProfile = global.PoketaskProgression;
 })(window);
