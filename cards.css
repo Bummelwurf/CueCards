@@ -1305,15 +1305,43 @@ body.is-card-category-gradient .poke-card[data-element="orga"]:not(.is-energy-ca
 }
 
 /* =========================================================
-   Full-Art Energie-Karte (Kastell Wasser + Druckveredelung)
+   Full-Art Energie-Karte (Kastell Wasser + UI v2 Keycap-Rahmen)
    ========================================================= */
+.poke-card.is-energy-card {
+  --card-outer-color: #1d1d1b;
+  border-radius: calc(20px * var(--s));
+  --card-radius: calc(20px * var(--s));
+}
+
+.poke-card.is-energy-card .card-frame {
+  padding: calc(7px * var(--s)) calc(7px * var(--s)) calc(13px * var(--s)) calc(7px * var(--s));
+  border-radius: calc(20px * var(--s));
+  background: #1d1d1b;
+  box-shadow: none;
+}
+
 .poke-card.is-energy-card .card-inner {
+  border-radius: calc(13px * var(--s));
+  box-shadow: none;
   background: linear-gradient(145deg, #c61918 0%, #b01312 55%, #8f0e0d 100%);
+}
+
+.poke-card.is-energy-card .card-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: calc(13px * var(--s));
+  box-shadow:
+    inset calc(4.5px * var(--s)) 0 0 rgba(18, 22, 32, 0.22),
+    inset calc(-4.5px * var(--s)) 0 0 rgba(18, 22, 32, 0.22),
+    inset 0 calc(-8px * var(--s)) 0 rgba(18, 22, 32, 0.30);
 }
 
 .energy-card-bg {
   position: absolute;
-  inset: 0;
+  inset: -1px;
   z-index: 1;
   overflow: hidden;
   background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.08) 0%, rgba(120, 10, 10, 0.22) 100%);
@@ -1424,4 +1452,207 @@ body.is-card-category-gradient .poke-card[data-element="orga"]:not(.is-energy-ca
 .poke-card.is-energy-card .card-footer {
   justify-content: flex-end;
   border-top-color: rgba(255, 255, 255, 0.28);
+}
+
+/* =========================================================
+   NEUES UI v2 KEYCAP-KARTENDESIGN
+   (Kategorie-farbiger 3D-Rahmen, innere Keycap-Kante,
+    vollbreiter schwarzer Diagonal-Titelbalken & Weiß-Fade)
+   ========================================================= */
+.poke-card[data-element="orga"]:not(.is-energy-card) {
+  --cat-frame-color: #0E73B7;
+}
+
+.poke-card:not(.is-energy-card):not(.discard-card-back) {
+  --card-outer-color: var(--cat-frame-color, #CD1719);
+  border-radius: calc(20px * var(--s));
+  --card-radius: calc(20px * var(--s));
+}
+
+body:not(.is-card-category-gradient) .poke-card:not(.is-energy-card):not(.discard-card-back) {
+  --card-outer-color: #CD1719;
+}
+
+.poke-card[data-element]:not(.is-energy-card):not(.discard-card-back) .card-frame,
+.poke-card:not(.is-energy-card):not(.discard-card-back) .card-frame {
+  padding: calc(7px * var(--s)) calc(7px * var(--s)) calc(13px * var(--s)) calc(7px * var(--s));
+  border-radius: calc(20px * var(--s));
+  background: var(--card-outer-color, #CD1719);
+  box-shadow: none;
+}
+
+.poke-card:not(.is-energy-card):not(.discard-card-back) .card-inner {
+  border-radius: calc(13px * var(--s));
+  box-shadow: none;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card):not(.discard-card-back) .card-inner {
+  background:
+    linear-gradient(140deg, #dadada 48%, #c6c6c6 52%) left 0 bottom calc(2px * var(--s)) / calc(14px * var(--s)) calc(14px * var(--s)) no-repeat,
+    linear-gradient(220deg, #dadada 48%, #c6c6c6 52%) right 0 bottom calc(2px * var(--s)) / calc(14px * var(--s)) calc(14px * var(--s)) no-repeat,
+    linear-gradient(to top, #c6c6c6 0, #c6c6c6 calc(10px * var(--s)), #dadada calc(10px * var(--s)));
+  padding-bottom: calc(8px * var(--s));
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card):not(.discard-card-back) .card-inner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(4.5px * var(--s));
+  right: calc(4.5px * var(--s));
+  bottom: calc(8px * var(--s));
+  z-index: 0;
+  pointer-events: none;
+  border-radius: calc(10px * var(--s)) calc(10px * var(--s)) calc(11px * var(--s)) calc(11px * var(--s));
+  background: #ffffff;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card):not(.discard-card-back) .card-inner::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 100%;
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 49%);
+  z-index: 8;
+  pointer-events: none;
+  border-radius: calc(13px * var(--s)) calc(13px * var(--s)) 0 0;
+  background: none;
+  box-shadow:
+    inset calc(5.5px * var(--s)) 0 0 color-mix(in srgb, var(--card-outer-color) 36%, rgba(255, 255, 255, 0.22)),
+    inset calc(-5.5px * var(--s)) 0 0 color-mix(in srgb, var(--card-outer-color) 36%, rgba(255, 255, 255, 0.22));
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .card-art-clip {
+  inset: -1px;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .card-art-img.is-custom-img {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0.92;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .card-art-zone {
+  z-index: 9;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .custom-bw-continuation {
+  left: calc(4.5px * var(--s));
+  right: calc(4.5px * var(--s));
+  height: 54%;
+  opacity: 1;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .title-banner-wrap {
+  z-index: 10;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .title-banner {
+  width: calc(100% + 2px);
+  max-width: none;
+  left: -1px;
+  top: calc(-4px * var(--s));
+  height: calc(35px * var(--s));
+  padding: calc(3px * var(--s)) calc(15px * var(--s)) calc(6px * var(--s));
+  background: #000000;
+  clip-path: polygon(
+    0 calc(4px * var(--s)),
+    calc(5.5px * var(--s)) 0,
+    calc(100% - 5.5px * var(--s)) 0,
+    100% calc(4px * var(--s)),
+    100% 100%,
+    calc(100% - 5.5px * var(--s)) calc(100% - 4px * var(--s)),
+    calc(5.5px * var(--s)) calc(100% - 4px * var(--s)),
+    0 100%
+  );
+  box-shadow: none;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .banner-title-text {
+  font-family: "aktiv-grotesk", var(--font-sans);
+  font-size: calc(0.7rem * var(--s));
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .lower-body {
+  padding: calc(34px * var(--s)) calc(14px * var(--s)) calc(8px * var(--s));
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .move-check-btn {
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  border: calc(1.6px * var(--s)) solid var(--card-outer-color, var(--el-accent));
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .move-title {
+  color: #1d1d1b;
+  font-weight: 800;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .move-desc {
+  color: #8c8c8b;
+  font-weight: 500;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .card-footer {
+  border-top: 1px solid rgba(29, 29, 27, 0.16);
+  padding-top: calc(6px * var(--s));
+  color: #8c8c8b;
+  font-weight: 800;
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .rarity-stars {
+  color: #8c8c8b;
+  font-weight: 800;
+}
+
+/* Kategorie-farbiges SKB-Funkel- & Chevron-Foil-Pattern (folgt --card-outer-color) */
+.poke-card:not(.is-fullart):not(.is-energy-card) .skb-reverse-foil {
+  top: 0;
+  left: calc(4.5px * var(--s));
+  right: calc(4.5px * var(--s));
+  bottom: calc(8px * var(--s));
+  border-radius: calc(9px * var(--s));
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .skb-foil-cells {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 24%, transparent) 0%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 12%, transparent) 55%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 4%, transparent) 100%
+  );
+}
+
+.poke-card:not(.is-fullart):not(.is-energy-card) .skb-foil-lines {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 88%, transparent) 0%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 68%, transparent) 45%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 48%, transparent) 100%
+  );
+  filter: none;
+}
+
+.poke-card[data-rarity="reverse holo"]:not(.is-fullart):not(.is-energy-card) .skb-foil-cells {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 30%, transparent) 0%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 15%, transparent) 55%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 5%, transparent) 100%
+  );
+}
+
+.poke-card[data-rarity="reverse holo"]:not(.is-fullart):not(.is-energy-card) .skb-foil-lines {
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 94%, transparent) 0%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 76%, transparent) 48%,
+    color-mix(in srgb, var(--card-outer-color, #CD1719) 56%, transparent) 100%
+  );
 }

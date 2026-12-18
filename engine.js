@@ -17,9 +17,9 @@
     1: { level: 1, key: 'common', symbol: '●', name: 'Wenig', stage: 'Wenig', hpRange: [50, 60], fullart: false },
     2: { level: 2, key: 'reverse holo', symbol: '◆', name: 'Eher wenig', stage: 'Eher wenig', hpRange: [70, 80], fullart: false },
     3: { level: 3, key: 'rare holo cosmos', symbol: '✦', name: 'Mittel', stage: 'Mittel', hpRange: [120, 130], fullart: false },
-    4: { level: 4, key: 'rare ultra', symbol: '★V', name: 'Hoch', stage: 'Hoch', hpRange: [210, 230], fullart: true },
-    5: { level: 5, key: 'rare rainbow', symbol: '🌈', name: 'Sehr hoch', stage: 'Sehr hoch', hpRange: [260, 290], fullart: true },
-    6: { level: 6, key: 'rare secret', symbol: '👑', name: 'Extrem hoch', stage: 'Extrem hoch', hpRange: [310, 340], fullart: true }
+    4: { level: 4, key: 'rare ultra', symbol: '★V', name: 'Hoch', stage: 'Hoch', hpRange: [210, 230], fullart: false },
+    5: { level: 5, key: 'rare rainbow', symbol: '🌈', name: 'Sehr hoch', stage: 'Sehr hoch', hpRange: [260, 290], fullart: false },
+    6: { level: 6, key: 'rare secret', symbol: '👑', name: 'Extrem hoch', stage: 'Extrem hoch', hpRange: [310, 340], fullart: false }
   };
 
   // Gemessene Palette für das SKB-Standardbild (assets/default-card.png)

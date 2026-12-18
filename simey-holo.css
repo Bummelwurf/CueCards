@@ -202,7 +202,12 @@
 
 .poke-card[data-rarity="reverse holo"] .card__glare::after {
   content: "";
-  clip-path: var(--clip);
+  position: absolute;
+  width: auto;
+  height: auto;
+  inset: calc(7px * var(--s)) calc(7px * var(--s)) calc(13px * var(--s)) calc(7px * var(--s));
+  border-radius: calc(13px * var(--s));
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 49%);
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
     hsl(0, 0%, 100%) 10%,
@@ -217,7 +222,10 @@
    ========================================================= */
 .poke-card[data-rarity="rare holo cosmos"] .card__shine {
   --space: 4%;
-  clip-path: var(--clip);
+  inset: calc(7px * var(--s)) calc(7px * var(--s)) calc(13px * var(--s)) calc(7px * var(--s));
+  border-radius: calc(13px * var(--s));
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 49%);
   background-image:
     url("assets/holo/cosmos-bottom.png"),
     repeating-linear-gradient(
@@ -249,6 +257,11 @@
   background-size: cover, 400% 900%, cover;
   filter: brightness(1.05) contrast(1.1) saturate(0.95);
   mix-blend-mode: color-dodge;
+}
+
+.poke-card[data-rarity="rare holo cosmos"] .card__shine::before,
+.poke-card[data-rarity="rare holo cosmos"] .card__shine::after {
+  border-radius: calc(13px * var(--s));
 }
 
 .poke-card[data-rarity="rare holo cosmos"] .card__shine::before {
@@ -319,7 +332,12 @@
 
 .poke-card[data-rarity="rare holo cosmos"] .card__glare::after {
   content: "";
-  clip-path: var(--clip);
+  position: absolute;
+  width: auto;
+  height: auto;
+  inset: calc(7px * var(--s)) calc(7px * var(--s)) calc(13px * var(--s)) calc(7px * var(--s));
+  border-radius: calc(13px * var(--s));
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 49%);
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
     hsl(280, 100%, 96%) 5%,

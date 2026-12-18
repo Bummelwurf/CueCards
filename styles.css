@@ -3,6 +3,7 @@
    ========================================================= */
 
 :root {
+  --ui-chrome-scale: 1;
   --skb-red: #CD1719;
   --skb-red-dark: #8F1012;
   --skb-dark: #282727;
@@ -5705,6 +5706,7 @@ body.is-dragging-card .discard-pile-btn {
 .toolbar-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
   flex-wrap: wrap;
@@ -5748,7 +5750,8 @@ body.is-dragging-card .discard-pile-btn {
   position: relative;
   display: flex;
   align-items: center;
-  width: min(240px, 100%);
+  width: 240px;
+  max-width: 100%;
 }
 
 .toolbar-search-icon {
@@ -12686,6 +12689,1069 @@ button:not(.deckbox-card):not(.discard-pile-btn):not(.archive-leather-strap):not
   font-family: "aktiv-grotesk", var(--font-sans);
   font-weight: 900;
   font-style: italic;
+}
+
+/* Taskleisten-Position Toggle-Icon */
+#btn-dock-position-mode .icon-dock-left {
+  display: none;
+}
+
+#btn-dock-position-mode.is-active .icon-dock-bottom {
+  display: none;
+}
+
+#btn-dock-position-mode.is-active .icon-dock-left {
+  display: block;
+}
+
+.dock-blob-fillets {
+  display: none;
+}
+
+.dock-effort-svg-bg {
+  display: none;
+}
+
+.effort-tick-text {
+  font: inherit;
+  font-weight: inherit;
+  font-style: inherit;
+}
+
+.effort-tick-compact {
+  display: none;
+  font: inherit;
+  font-weight: inherit;
+  font-style: normal;
+}
+
+/* =========================================================
+   VERTIKALE TASKLEISTE AM LINKEN RAND (Settings-Toggle)
+   ========================================================= */
+@media (min-width: 769px) {
+  body.is-dock-left .skb-bottom-dock {
+    position: fixed;
+    left: 16px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: none;
+    z-index: 55;
+  }
+
+  body.is-dock-left .skb-dock-seg {
+    padding: 0;
+    gap: 0;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  body.is-dock-left .skb-dock-seg::before {
+    display: none;
+  }
+
+  body.is-dock-left .skb-dock-filters {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+  }
+
+  body.is-dock-left .dock-cat-mobile-seg,
+  body.is-dock-left .dock-effort-mobile-seg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Durchgehende schwarze Gruppen-Gehäuse wie bei der horizontalen Taskleiste */
+  body.is-dock-left .skb-dock-create,
+  body.is-dock-left .skb-dock-history,
+  body.is-dock-left .skb-dock-filters .pill-group {
+    width: 48px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0 2px;
+    background: var(--ui-ink);
+    border-radius: 10px;
+    overflow: visible;
+    box-shadow: 0 8px 20px rgba(29, 29, 27, 0.24);
+  }
+
+  body.is-dock-left .skb-dock-create,
+  body.is-dock-left .skb-dock-history {
+    flex-direction: column-reverse;
+  }
+
+  /* Gerade 3D-Tasten mit ungestauchten Proportionen & nativer Button-Beschneidung wie .btn-dev-menu */
+  body.is-dock-left .skb-dock-history-btn,
+  body.is-dock-left .skb-dock-create .btn-forge-toggle,
+  body.is-dock-left .skb-dock-create .btn-edit-mode,
+  body.is-dock-left .skb-dock-filters .filter-pill {
+    width: 44px;
+    height: 48px;
+    overflow: visible;
+    --kc-skirt-h: 7px;
+    background: var(--kc-bevel-bg);
+    background-color: var(--ui-ink);
+    border: 2.5px solid var(--ui-ink);
+    border-bottom-width: 6px;
+    border-radius: 10px;
+    padding: 0 0 7px 0;
+    font-style: normal;
+    box-shadow: none;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, color 0.14s ease;
+  }
+
+  body.is-dock-left .skb-dock-history-btn:hover:not(:disabled),
+  body.is-dock-left .skb-dock-create .btn-forge-toggle:hover:not(.is-active),
+  body.is-dock-left .skb-dock-create .btn-edit-mode:hover:not(.is-active),
+  body.is-dock-left .skb-dock-filters .filter-pill:hover:not(.is-active),
+  body.is-dock-left .skb-dock-history-btn:active:not(:disabled),
+  body.is-dock-left .skb-dock-create .btn-forge-toggle.is-active,
+  body.is-dock-left .skb-dock-create .btn-forge-toggle.is-active:hover,
+  body.is-dock-left .skb-dock-create .btn-forge-toggle:active,
+  body.is-dock-left .skb-dock-create .btn-edit-mode.is-active,
+  body.is-dock-left .skb-dock-create .btn-edit-mode.is-active:hover,
+  body.is-dock-left .skb-dock-create .btn-edit-mode:active,
+  body.is-dock-left .skb-dock-filters .filter-pill.is-active,
+  body.is-dock-left .skb-dock-filters .filter-pill.is-active:hover,
+  body.is-dock-left .skb-dock-filters .filter-pill:active,
+  body.is-dock-left .skb-dock-history-btn:disabled {
+    background: var(--kc-bevel-bg);
+    background-color: var(--ui-ink);
+  }
+
+  body.is-dock-left .skb-dock-history-btn::before,
+  body.is-dock-left .skb-dock-create .btn-forge-toggle::before,
+  body.is-dock-left .skb-dock-create .btn-edit-mode::before,
+  body.is-dock-left .skb-dock-filters .filter-pill::before {
+    display: none;
+  }
+
+  body.is-dock-left .skb-dock-history-btn::after,
+  body.is-dock-left .skb-dock-create .btn-forge-toggle::after,
+  body.is-dock-left .skb-dock-create .btn-edit-mode::after,
+  body.is-dock-left .skb-dock-filters .filter-pill::after {
+    left: 2.5px;
+    right: 2.5px;
+    top: 0;
+    bottom: 7px;
+    transform: none;
+    border-radius: 5px 5px 7px 7px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    body.is-dock-left .skb-dock-history-btn:hover:not(:disabled),
+    body.is-dock-left .skb-dock-create .btn-forge-toggle:hover,
+    body.is-dock-left .skb-dock-create .btn-edit-mode:hover,
+    body.is-dock-left .skb-dock-filters .filter-pill:hover,
+    body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill:hover {
+      transform: translate3d(0, -2px, 0);
+      z-index: 8;
+    }
+
+    body.is-dock-left .skb-dock-filters .filter-pill.is-active:hover,
+    body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill.is-active:hover {
+      transform: none;
+      z-index: 7;
+    }
+  }
+
+  body.is-dock-left .skb-dock-history-btn:active:not(:disabled),
+  body.is-dock-left .skb-dock-create .btn-forge-toggle:active,
+  body.is-dock-left .skb-dock-create .btn-edit-mode:active,
+  body.is-dock-left .skb-dock-filters .filter-pill:active,
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill:active {
+    transform: translate3d(0, 1px, 0);
+  }
+
+  /* "Alle" Button fährt bei Auswahl ebenfalls sauber nach rechts aus */
+  body.is-dock-left .skb-dock-filters .filter-pill[data-element="all"] {
+    width: 44px;
+    min-width: 44px;
+    padding: 0 0 7px 0;
+    font-size: 0.78rem;
+    transition:
+      width 0.32s cubic-bezier(0.34, 1.38, 0.64, 1),
+      min-width 0.32s cubic-bezier(0.34, 1.38, 0.64, 1),
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.16s ease,
+      color 0.14s ease;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill[data-element="all"].is-active {
+    width: 96px;
+    min-width: 96px;
+    padding: 0 0 7px 0;
+    font-size: 0.84rem;
+    z-index: 6;
+    box-shadow: none;
+  }
+
+  /* Kategorie-Tasten: Saubere Rechts-Expansion mit geschmeidigem Blobb-Übergang */
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill {
+    width: auto;
+    min-width: 44px;
+    height: 48px;
+    padding: 0 0 7px 0;
+    justify-content: flex-start;
+    overflow: visible;
+    transform-origin: 0% 50%;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill .pill-icon {
+    width: 39px;
+    flex: 0 0 39px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill .pill-label {
+    display: inline-block;
+    width: auto;
+    max-width: 0;
+    opacity: 0;
+    margin-left: 0;
+    padding-right: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-style: normal;
+    font-size: 0.84rem;
+    font-weight: 900;
+    transition:
+      max-width 0.32s cubic-bezier(0.34, 1.38, 0.64, 1),
+      opacity 0.16s ease,
+      padding-right 0.32s cubic-bezier(0.34, 1.38, 0.64, 1);
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill.is-active {
+    width: auto;
+    min-width: 44px;
+    z-index: 6;
+    box-shadow: none;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill.is-type-pill.is-active .pill-label {
+    width: auto;
+    max-width: 140px;
+    opacity: 1;
+    margin-left: 0;
+    padding-right: 14px;
+    color: #ffffff;
+    transition:
+      max-width 0.32s cubic-bezier(0.34, 1.38, 0.64, 1),
+      opacity 0.16s ease 0.04s,
+      padding-right 0.32s cubic-bezier(0.34, 1.38, 0.64, 1);
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill .dock-blob-fillets {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -3;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill .dock-blob-fillets::before,
+  body.is-dock-left .skb-dock-filters .filter-pill .dock-blob-fillets::after {
+    content: "";
+    position: absolute;
+    left: 42px;
+    width: 9.5px;
+    height: 11px;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: 0% 50%;
+    transform: scaleX(0);
+    transition:
+      transform 0.14s ease,
+      opacity 0.1s ease;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill .dock-blob-fillets::before {
+    top: -10.5px;
+    background:
+      linear-gradient(var(--ui-ink), var(--ui-ink)) left top / 1.5px 100% no-repeat,
+      linear-gradient(var(--ui-ink), var(--ui-ink)) left bottom / 100% 3.5px no-repeat,
+      radial-gradient(circle 8px at 100% 0%, transparent 7.5px, var(--ui-ink) 8px) right top / 8px 8px no-repeat;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill .dock-blob-fillets::after {
+    bottom: -14px;
+    background:
+      linear-gradient(var(--ui-ink), var(--ui-ink)) left top / 1.5px 100% no-repeat,
+      linear-gradient(var(--ui-ink), var(--ui-ink)) left top / 100% 3.5px no-repeat,
+      radial-gradient(circle 8px at 100% 100%, transparent 7.5px, var(--ui-ink) 8px) right bottom / 8px 8px no-repeat;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill.is-active .dock-blob-fillets::before,
+  body.is-dock-left .skb-dock-filters .filter-pill.is-active .dock-blob-fillets::after {
+    opacity: 1;
+    transform: scaleX(1);
+    transition:
+      transform 0.28s cubic-bezier(0.34, 1.38, 0.64, 1) 0.03s,
+      opacity 0.12s ease 0.02s;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill:first-child .dock-blob-fillets::before {
+    display: none;
+  }
+
+  body.is-dock-left .skb-dock-filters .filter-pill:last-child .dock-blob-fillets::after {
+    display: none;
+  }
+
+  /* Create-Popover klappt rechts neben der Leiste auf */
+  body.is-dock-left .dock-create-popover {
+    left: calc(100% + 12px);
+    bottom: 0;
+    top: auto;
+  }
+
+  /* Vertikaler Aufwand-Slider oben auf der Leiste (3-Layer SVG-Silhouette mit Spring-Animation) */
+  body.is-dock-left .skb-dock-filters .rarity-filter-wrap {
+    width: 48px;
+    height: 214px;
+    margin-left: 0;
+    padding: 16px 0 24px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  body.is-dock-left .skb-dock-filters .rarity-filter-wrap::before,
+  body.is-dock-left .skb-dock-filters .rarity-filter-wrap::after {
+    display: none;
+  }
+
+  body.is-dock-left .skb-dock-filters .dock-effort-svg-bg {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 84px;
+    height: 214px;
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+    filter: drop-shadow(0 8px 14px rgba(29, 29, 27, 0.24));
+  }
+
+  body.is-dock-left .skb-dock-filters .dock-effort-slider-box {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 0;
+    gap: 0;
+    overflow: visible;
+  }
+
+  body.is-dock-left .dock-effort-range-input {
+    writing-mode: vertical-lr;
+    direction: ltr;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 100%;
+    margin: 0 0 0 6px;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    z-index: 3;
+  }
+
+  body.is-dock-left .dock-effort-range-input::-webkit-slider-runnable-track {
+    width: 3px;
+    height: 100%;
+    border-radius: 999px;
+    background: #ffffff;
+  }
+
+  body.is-dock-left .dock-effort-range-input::-moz-range-track {
+    width: 3px;
+    height: 100%;
+    border-radius: 999px;
+    background: #ffffff;
+  }
+
+  body.is-dock-left .dock-effort-range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 0;
+    margin-left: -5.5px;
+    border-radius: 50%;
+    background: var(--ui-active-face);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(29, 29, 27, 0.45);
+  }
+
+  body.is-dock-left .dock-effort-range-input::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ui-active-face);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(29, 29, 27, 0.45);
+  }
+
+  body.is-dock-left .dock-effort-ticks {
+    position: relative;
+    width: 22px;
+    height: 100%;
+    margin-left: 0;
+    font-family: "aktiv-grotesk", var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1;
+    color: #ffffff;
+    overflow: visible;
+  }
+
+  body.is-dock-left .dock-effort-ticks span {
+    position: absolute;
+    left: 0;
+    width: 22px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: "aktiv-grotesk", var(--font-sans);
+    font-style: italic;
+    font-weight: 900;
+    border: none;
+    background: transparent;
+    box-sizing: border-box;
+    z-index: 2;
+  }
+
+  body.is-dock-left .dock-effort-ticks span.is-active {
+    z-index: 6;
+  }
+
+  body.is-dock-left .dock-effort-ticks span:nth-child(1) { top: 6px; }
+  body.is-dock-left .dock-effort-ticks span:nth-child(2) { top: calc(6px + (100% - 12px) * 0.166667); }
+  body.is-dock-left .dock-effort-ticks span:nth-child(3) { top: calc(6px + (100% - 12px) * 0.333333); }
+  body.is-dock-left .dock-effort-ticks span:nth-child(4) { top: calc(6px + (100% - 12px) * 0.5); }
+  body.is-dock-left .dock-effort-ticks span:nth-child(5) { top: calc(6px + (100% - 12px) * 0.666667); }
+  body.is-dock-left .dock-effort-ticks span:nth-child(6) { top: calc(6px + (100% - 12px) * 0.833333); }
+  body.is-dock-left .dock-effort-ticks span:nth-child(7) { top: calc(100% - 6px); }
+
+  body.is-dock-left .dock-effort-ticks span .effort-tick-text {
+    position: relative;
+    z-index: 4;
+    display: inline-block;
+    line-height: 1;
+    transition:
+      font-size 0.22s cubic-bezier(0.22, 1.03, 0.36, 1),
+      transform 0.26s cubic-bezier(0.22, 1.03, 0.36, 1);
+  }
+
+  body.is-dock-left .dock-effort-ticks span.is-active .effort-tick-text {
+    font-size: 1.32rem;
+    transform: translateX(8px) translateY(0);
+  }
+
+  body.is-dock-left .dock-effort-ticks span[data-rarity-val="0"]:not(.is-active) .effort-tick-text {
+    display: none;
+  }
+
+  body.is-dock-left .dock-effort-ticks span[data-rarity-val="0"]:not(.is-active) .effort-tick-compact {
+    display: inline-block;
+    position: relative;
+    z-index: 4;
+    font-size: 0.78rem;
+    line-height: 1;
+    font-style: normal;
+  }
+
+  body.is-dock-left .dock-effort-ticks span[data-rarity-val="0"].is-active .effort-tick-text {
+    font-size: 0.9rem;
+    transform: translateX(12px) translateY(-4px);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1460px) {
+  body.is-dock-left .app-shell {
+    padding-left: 72px;
+  }
+}
+
+/* =========================================================
+   MITSCROLLENDER HEADER MIT FADE-HINTERGRUND & CHROME-SKALIERUNG
+   ========================================================= */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  pointer-events: none;
+}
+
+.app-header .header-inner > * {
+  pointer-events: auto;
+}
+
+@media (min-width: 769px) {
+  .app-header .header-inner {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+.app-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -24px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(238, 240, 242, 0.96) 0%,
+    rgba(238, 240, 242, 0.88) 54%,
+    rgba(238, 240, 242, 0.5) 78%,
+    rgba(238, 240, 242, 0) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+/* Header & Taskleiste gezielt skalierbar (80% - 120%) */
+.app-header .xp-capsule.xp-capsule-btn {
+  scale: var(--ui-chrome-scale, 1);
+  transform-origin: left center;
+}
+
+.app-header .header-stats {
+  scale: var(--ui-chrome-scale, 1);
+  transform-origin: right center;
+}
+
+#dev-menu-popover {
+  scale: calc(1 / var(--ui-chrome-scale, 1));
+  transform-origin: top right;
+}
+
+.skb-bottom-dock {
+  scale: none;
+  transform: translateX(-50%) scale(var(--ui-chrome-scale, 1));
+  transform-origin: center bottom;
+}
+
+@media (min-width: 769px) {
+  body.is-dock-left .skb-bottom-dock {
+    top: calc(50% + 24px);
+    scale: none;
+    transform: translateY(-50%) scale(var(--ui-chrome-scale, 1));
+    transform-origin: left center;
+  }
+}
+
+/* Skalierungs-Button im Einstellungs-Popover (90% / 100% / 110%) */
+#btn-ui-scale-mode {
+  font-size: 0.66rem;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* =========================================================
+   UI v2 Ablagestapel (nach innen vertieftes Keycap-Fach)
+   ========================================================= */
+@media (min-width: 1181px) {
+  .discard-pile-dock {
+    padding: 8.5px 8.5px 0 8.5px;
+  }
+}
+
+.discard-pile-btn {
+  padding: 0;
+  border: 0;
+  width: 100%;
+  aspect-ratio: 0.718;
+  border-radius: 20px;
+  background: var(--active-deck-color, var(--skb-red, #CD1719));
+  box-shadow: none;
+  transform: none;
+  transition: background-color 0.24s ease;
+}
+
+.discard-pile-btn:hover,
+body.is-dragging-card .discard-pile-btn,
+.discard-pile-dock.is-drag-over .discard-pile-btn,
+.discard-pile-dock.is-drop-pulse .discard-pile-btn {
+  background: var(--active-deck-color, var(--skb-red, #CD1719));
+  transform: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.discard-stack-layer {
+  display: none !important;
+}
+
+.discard-slot-face {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  right: 7px;
+  bottom: 13px;
+  border: none;
+  padding: 0;
+  width: auto;
+  height: auto;
+  border-radius: 13px;
+  aspect-ratio: auto;
+  overflow: hidden;
+  box-shadow: none;
+  opacity: 1 !important;
+  pointer-events: auto;
+  justify-content: center;
+  background:
+    linear-gradient(40deg, #dadada 48%, #c6c6c6 52%) left 0 top 2px / 14px 14px no-repeat,
+    linear-gradient(320deg, #dadada 48%, #c6c6c6 52%) right 0 top 2px / 14px 14px no-repeat,
+    linear-gradient(to bottom, #c6c6c6 0, #c6c6c6 10px, #dadada 10px);
+  transition: none;
+}
+
+.discard-slot-face::before {
+  inset: 8px 4.5px 0 4.5px;
+  border: none;
+  border-radius: 9px 9px 11px 11px;
+  background: #ffffff;
+  z-index: 1;
+  transition: background-color 0.2s ease;
+}
+
+.discard-pile-dock.is-drag-over .discard-slot-face::before {
+  background: color-mix(in srgb, var(--active-deck-color, var(--skb-red)) 7%, #ffffff);
+}
+
+.discard-ribbon {
+  position: relative;
+  z-index: 2;
+  width: 118%;
+  padding: 9px 12px;
+  background: #9d9d9c;
+  transform: rotate(-5.5deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.discard-pile-dock.is-drag-over .discard-ribbon {
+  background: var(--active-deck-color, var(--skb-red));
+}
+
+.discard-slot-face .discard-title {
+  display: block;
+  color: #ffffff;
+  font-family: "aktiv-grotesk", var(--font-sans);
+  font-size: clamp(0.92rem, 1.3vw, 1.15rem);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.discard-pile-dock.is-restore-mode .discard-slot-face .discard-title {
+  font-size: clamp(0.72rem, 1vw, 0.88rem);
+}
+
+.discard-pile-dock.has-cards .discard-ribbon {
+  opacity: 0;
+}
+
+.discard-card-stage {
+  top: 15px;
+  left: 11.5px;
+  right: 11.5px;
+  bottom: 13px;
+  padding: 5px;
+  background: #e8eaed;
+  border-radius: 9px 9px 11px 11px;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.discard-card-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 8px 14px -4px rgba(0, 0, 0, 0.45),
+    inset 5px 0 10px -4px rgba(0, 0, 0, 0.26),
+    inset -5px 0 10px -4px rgba(0, 0, 0, 0.26);
+}
+
+.discard-card-back .card__rotator {
+  transform: none !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+.discard-card-back:hover,
+.discard-card-back.interacting,
+.discard-card-back:hover .card__rotator,
+.discard-card-back.interacting .card__rotator {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.discard-card-back .card__glare,
+.discard-card-back .discard-back-glare,
+.discard-card-back .card__shine {
+  display: none !important;
+}
+
+.discard-card-back .card-frame.discard-back-frame {
+  border-radius: 9px;
+  padding: 6px;
+  background: linear-gradient(145deg, #f1f4f7 0%, #d8dfe8 34%, #b9c3d0 68%, #cfd8e3 100%);
+}
+
+.discard-card-back .card-inner.discard-back-inner {
+  padding: 0;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.discard-card-back .card-inner::before,
+.discard-card-back .card-inner::after {
+  content: none !important;
+  display: none !important;
+}
+
+@media (min-width: 769px) {
+  .discard-actions-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 10px;
+    width: 100%;
+  }
+
+  .btn-commit-discard,
+  .discard-count {
+    --kc-face: var(--ui-face);
+    --kc-side: var(--ui-side);
+    --kc-skirt: var(--ui-skirt);
+    --kc-side-w: 2.5px;
+    --kc-skirt-h: 7px;
+    --kc-face-r-top: 6px;
+    --kc-face-r-bot: 8px;
+    --kc-bevel-bg:
+      linear-gradient(140deg, var(--kc-side) 48%, var(--kc-skirt) 52%) left 0 bottom 3px / 10px 12px no-repeat,
+      linear-gradient(220deg, var(--kc-side) 48%, var(--kc-skirt) 52%) right 0 bottom 3px / 10px 12px no-repeat,
+      linear-gradient(to top, var(--kc-skirt) 0, var(--kc-skirt) calc(var(--kc-skirt-h, 7px) + 3px), var(--kc-side) calc(var(--kc-skirt-h, 7px) + 3px));
+    position: relative;
+    isolation: isolate;
+    height: 44px;
+    border: 2.5px solid var(--ui-ink);
+    border-bottom-width: 6px;
+    border-radius: 10px;
+    box-shadow: none;
+    background: var(--kc-bevel-bg);
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, color 0.12s ease;
+  }
+
+  .btn-commit-discard::before,
+  .discard-count::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--kc-side-w, 2.5px);
+    right: var(--kc-side-w, 2.5px);
+    bottom: var(--kc-skirt-h, 7px);
+    z-index: -2;
+    pointer-events: none;
+    border-radius: var(--kc-face-r-top, 6px) var(--kc-face-r-top, 6px) var(--kc-face-r-bot, 8px) var(--kc-face-r-bot, 8px);
+    background: var(--kc-face);
+    transition: background-color 0.14s ease;
+  }
+
+  .btn-commit-discard {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+    padding: 0 14px 7px;
+    color: var(--ui-ink);
+    font-size: 0.92rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-commit-discard:hover:not(:disabled) {
+    --kc-face: var(--ui-face);
+    --kc-side: var(--ui-hover-side);
+    --kc-skirt: var(--ui-hover-skirt);
+    background: var(--kc-bevel-bg);
+    color: var(--ui-hover-fg);
+    border-color: var(--ui-ink);
+    box-shadow: none;
+  }
+
+  .btn-commit-discard:active:not(:disabled) {
+    --kc-face: var(--ui-active-face);
+    --kc-side: var(--ui-active-side);
+    --kc-skirt: var(--ui-active-skirt);
+    background: var(--kc-bevel-bg);
+    color: #ffffff;
+    border-color: var(--ui-ink);
+    transform: translateY(1.5px);
+  }
+
+  .btn-commit-discard:disabled {
+    opacity: 1;
+    --kc-face: var(--ui-disabled-face);
+    --kc-side: var(--ui-disabled-side);
+    --kc-skirt: var(--ui-disabled-skirt);
+    background: var(--kc-bevel-bg);
+    color: var(--ui-disabled-fg);
+    border-color: var(--ui-ink);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .discard-count {
+    right: auto;
+    bottom: auto;
+    top: auto;
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0 0 7px 0;
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .discard-count::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 7px;
+    right: 7px;
+    bottom: 11px;
+    border-radius: 5px;
+    background: #9d9d9c;
+    z-index: -1;
+    pointer-events: none;
+    transition: background-color 0.2s ease;
+  }
+
+  .discard-pile-dock.has-cards .discard-count::after {
+    background: var(--ui-active-face, var(--skb-red, #CD1719));
+  }
+
+  .discard-count[hidden] {
+    display: none;
+  }
+}
+
+/* Kleines SKB-Logo im Settings-Theme-Button */
+.dev-menu-skb-logo {
+  width: 25px;
+  height: 10px;
+  aspect-ratio: 2.5 / 1;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+#btn-card-color-mode .dev-menu-skb-logo.is-white,
+#btn-card-color-mode .dev-menu-skb-logo.is-hover {
+  display: none;
+}
+
+#btn-card-color-mode .dev-menu-skb-logo.is-hover {
+  background-color: var(--ui-hover-fg, #ce181c);
+  -webkit-mask-image: var(--skb-logo-mask);
+  mask-image: var(--skb-logo-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+#btn-card-color-mode:hover:not(:active) .dev-menu-skb-logo.is-color,
+#btn-card-color-mode:hover:not(:active) .dev-menu-skb-logo.is-white {
+  display: none;
+}
+
+#btn-card-color-mode:hover:not(:active) .dev-menu-skb-logo.is-hover {
+  display: block;
+}
+
+#btn-card-color-mode.is-active:not(:hover) .dev-menu-skb-logo.is-color,
+#btn-card-color-mode.is-active:not(:hover) .dev-menu-skb-logo.is-hover,
+#btn-card-color-mode:active .dev-menu-skb-logo.is-color,
+#btn-card-color-mode:active .dev-menu-skb-logo.is-hover {
+  display: none;
+}
+
+#btn-card-color-mode.is-active:not(:hover) .dev-menu-skb-logo.is-white,
+#btn-card-color-mode:active .dev-menu-skb-logo.is-white {
+  display: block;
+}
+
+/* Deck-Farbe für alle roten Buttons & UI-Akzente */
+body.is-deck-accent-ui {
+  --ui-hover-side: color-mix(in srgb, var(--ui-deck-color, var(--active-deck-color, #cf181e)) 52%, #ffffff);
+  --ui-hover-skirt: var(--ui-deck-color, var(--active-deck-color, #ce181c));
+  --ui-hover-fg: var(--ui-deck-color, var(--active-deck-color, #ce181c));
+  --ui-active-face: var(--ui-deck-color, var(--active-deck-color, #cf181e));
+  --ui-active-side: color-mix(in srgb, var(--ui-deck-color, var(--active-deck-color, #cf181e)) 82%, #000000);
+  --ui-active-skirt: color-mix(in srgb, var(--ui-deck-color, var(--active-deck-color, #cf181e)) 46%, #000000);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.is-deck-accent-ui .xp-capsule.xp-capsule-btn:hover,
+  body.is-deck-accent-ui .all-decks-toggle:hover:not(:disabled),
+  body.is-deck-accent-ui .sort-dropdown-trigger:hover:not(.is-open),
+  body.is-deck-accent-ui .btn-backup-import:hover:not(:disabled),
+  body.is-deck-accent-ui .inspector-close:hover:not(:disabled),
+  body.is-deck-accent-ui .inspector-modal.is-view-only .inspector-close:hover,
+  body.is-deck-accent-ui .shortcuts-modal-close:hover,
+  body.is-deck-accent-ui .tutorial-close-btn:hover,
+  body.is-deck-accent-ui .btn-reset-demo:hover:not(:disabled),
+  body.is-deck-accent-ui .avatar-choice-btn:hover:not(:disabled),
+  body.is-deck-accent-ui .btn-dev-menu:hover:not(:disabled),
+  body.is-deck-accent-ui .btn-forge-submit:hover:not(:disabled),
+  body.is-deck-accent-ui .btn-backup-export:hover:not(:disabled) {
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--ui-deck-color, #cd1719) 30%, transparent);
+  }
+
+  body.is-deck-accent-ui .deck-tab:hover:not(.is-active)::before,
+  body.is-deck-accent-ui .skb-dock-history-btn:hover:not(:disabled)::before,
+  body.is-deck-accent-ui .skb-dock-create .btn-forge-toggle:hover:not(.is-active)::before,
+  body.is-deck-accent-ui .skb-dock-create .btn-edit-mode:hover:not(.is-active)::before,
+  body.is-deck-accent-ui .skb-dock-filters .filter-pill:hover:not(.is-active)::before,
+  body.is-deck-accent-ui .deck-tab.is-active:hover::before,
+  body.is-deck-accent-ui .skb-dock-create .btn-forge-toggle.is-active:hover::before,
+  body.is-deck-accent-ui .skb-dock-create .btn-edit-mode.is-active:hover::before,
+  body.is-deck-accent-ui .skb-dock-filters .filter-pill.is-active:hover::before {
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--ui-deck-color, #cd1719) 30%, transparent);
+  }
+}
+
+/* Im SKB-Modus auch Deck-Panel-Rahmen, Workspace & Ablagestapel einheitlich in SKB-Rot */
+body:not(.is-card-category-gradient) .project-deck-bar {
+  --deck-bar-accent: #CD1719 !important;
+}
+
+body:not(.is-card-category-gradient) .deck-workspace {
+  --active-deck-color: #CD1719 !important;
+}
+
+body:not(.is-card-category-gradient) .discard-pile-btn,
+body:not(.is-card-category-gradient) .discard-pile-btn:hover,
+body:not(.is-card-category-gradient).is-dragging-card .discard-pile-btn,
+body:not(.is-card-category-gradient) .discard-pile-dock.is-drag-over .discard-pile-btn,
+body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-pile-btn {
+  background: #CD1719;
+}
+
+/* Dev Optionen (graue versteckte Tasten + Passwort-Leiste in den Settings) */
+.dev-menu-popover .dev-option-btn[hidden],
+.dev-pass-bar[hidden] {
+  display: none !important;
+}
+
+.dev-menu-popover .dev-option-btn {
+  --kc-face: #d4d6db;
+  --kc-side: #b6b9c0;
+  --kc-skirt: #8c9099;
+  background: var(--kc-bevel-bg);
+  color: #2b2d30;
+}
+
+.dev-menu-popover .dev-option-btn:hover:not(:disabled) {
+  --kc-face: #e2e4e8;
+  --kc-side: var(--ui-hover-side);
+  --kc-skirt: var(--ui-hover-skirt);
+  background: var(--kc-bevel-bg);
+  color: var(--ui-hover-fg);
+}
+
+.dev-pass-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.dev-pass-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 2px solid var(--ui-ink);
+  border-bottom-width: 4px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--ui-ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.dev-pass-input.is-error {
+  border-color: #ce181c;
+  background: #fff5f5;
+}
+
+.dev-menu-popover .dev-pass-submit {
+  width: auto;
+  min-width: 44px;
+  height: 38px;
+  padding: 0 10px 6px;
+  font-size: 0.78rem;
+  font-weight: 900;
 }
 
 /* Feine Grain-Textur (wie ellie-vans.com) */
