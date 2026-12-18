@@ -13678,6 +13678,61 @@ body.is-deck-accent-ui {
   }
 }
 
+/* Tastatur-Modal (Shortcuts) übernimmt im Farbmodus die aktive Deck-Farbe */
+.shortcuts-title-dot {
+  background: var(--ui-active-face, #CD1719);
+}
+
+.shortcuts-legend-item:hover .shortcuts-legend-title,
+.shortcuts-legend-item.is-linked-hover .shortcuts-legend-title {
+  color: var(--ui-hover-fg, #CD1719);
+}
+
+.kb-key.is-shortcut:hover,
+.kb-key.is-shortcut.is-linked-hover {
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ui-active-face, #CD1719) 36%, transparent));
+}
+
+body.is-deck-accent-ui .kb-key.is-shortcut img,
+body.is-deck-accent-ui .shortcuts-legend-key-img.is-normal,
+body.is-deck-accent-ui .shortcuts-legend-key-img.is-hl {
+  filter: var(--kb-accent-filter, none);
+}
+
+/* Profil-Kapsel (Level-Badge & XP-Balken) übernimmt im Farbmodus die aktive Deck-Farbe */
+body.is-deck-accent-ui .level-badge::before {
+  background: var(--ui-active-face, #CD1719);
+  border-color: var(--ui-active-face, #CD1719);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ui-active-face, #CD1719) 26%, transparent);
+}
+
+body.is-deck-accent-ui .xp-bar-fill {
+  background: linear-gradient(90deg, var(--ui-active-face, #CD1719) 0%, color-mix(in srgb, var(--ui-active-face, #CD1719) 82%, #ffffff) 100%);
+}
+
+/* Deck-Karussell-Punkt, Archiv-Jahr/-Slots & Cloud-Auth-Tab im Farbmodus */
+body.is-deck-accent-ui .deck-carousel-dot.is-active::before {
+  background: var(--ui-active-face, #CD1719);
+}
+
+body.is-deck-accent-ui .archive-month-year {
+  color: var(--ui-active-face, #cf181e);
+}
+
+body.is-deck-accent-ui .deck-archive-slot.has-deck {
+  border-color: color-mix(in srgb, var(--ui-active-face, #cf181e) 28%, transparent);
+  background: color-mix(in srgb, var(--ui-active-face, #cf181e) 8%, transparent);
+}
+
+body.is-deck-accent-ui .deck-archive-slot.has-deck:hover {
+  border-color: var(--ui-active-face, #cf181e);
+  background: color-mix(in srgb, var(--ui-active-face, #cf181e) 16%, transparent);
+}
+
+body.is-deck-accent-ui .cloud-auth-tab.is-active {
+  color: var(--ui-active-face, #CD1719);
+}
+
 /* Im SKB-Modus auch Deck-Panel-Rahmen, Workspace & Ablagestapel einheitlich in SKB-Rot */
 body:not(.is-card-category-gradient) .project-deck-bar {
   --deck-bar-accent: #CD1719 !important;
@@ -13752,6 +13807,127 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
   padding: 0 10px 6px;
   font-size: 0.78rem;
   font-weight: 900;
+}
+
+/* UI v2 Keycap-Deckbox-Design */
+.deckbox-card:not(.is-add-box) .deckbox-tab {
+  width: 78%;
+  height: 34px;
+  border-radius: 14px 14px 0 0;
+  border: 3.5px solid #1d1d1b;
+  border-bottom: none;
+  box-shadow: none;
+  background:
+    radial-gradient(circle at 50% 48%, transparent 6.2px, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 6.5px, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 8px, transparent 8.3px),
+    linear-gradient(to right, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 3.5px, transparent 3.5px),
+    linear-gradient(to left, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 3.5px, transparent 3.5px),
+    var(--deck-color, #CD1719);
+  -webkit-mask-image: radial-gradient(circle 6.5px at 50% 48%, transparent 6.2px, #000 6.6px);
+  mask-image: radial-gradient(circle 6.5px at 50% 48%, transparent 6.2px, #000 6.6px);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-body {
+  border: 3.5px solid #1d1d1b;
+  border-bottom-width: 8px;
+  border-radius: 14px;
+  box-shadow: none;
+  overflow: hidden;
+  background:
+    linear-gradient(140deg, #dadada 48%, #c6c6c6 52%) left 0 bottom 2px / 14px 14px no-repeat,
+    linear-gradient(220deg, #dadada 48%, #c6c6c6 52%) right 0 bottom 2px / 14px 14px no-repeat,
+    linear-gradient(to top, #c6c6c6 0, #c6c6c6 11px, #dadada 11px);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-body::after,
+.deck-live-preview .deckbox-body::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  bottom: 11px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 9px 9px 10px 10px;
+  background: #ffffff;
+  background-image: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 0 38%);
+  background:
+    radial-gradient(circle 16px at 50% 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 15.5px, transparent 16px),
+    linear-gradient(to right, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 4px, transparent 4px),
+    linear-gradient(to left, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, #ffffff) 4px, transparent 4px),
+    var(--deck-color, #CD1719);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-body:has(.deckbox-art-mask)::before {
+  background:
+    radial-gradient(circle 16px at 50% 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 15.5px, transparent 16px),
+    linear-gradient(to right, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 4px, transparent 4px),
+    linear-gradient(to left, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 4px, transparent 4px);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-art-mask {
+  inset: 0;
+  z-index: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 0 38%);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-color-overlay {
+  inset: 0;
+  z-index: 2;
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 0 38%);
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-default-logo {
+  display: none;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-count {
+  top: 9px;
+  right: 9px;
+  z-index: 6;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d1d1b;
+  border: none;
+  font-family: "aktiv-grotesk", var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: none;
+}
+
+/* Kleiderstangen-Pendelanimation beim Durchscrollen der Decks */
+.project-deck-list .deckbox-card:not(.is-add-box) {
+  transform-origin: 50% 17px;
+  rotate: var(--deck-sway, 0deg);
+  will-change: rotate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-deck-list .deckbox-card:not(.is-add-box) {
+    rotate: 0deg !important;
+  }
 }
 
 /* Feine Grain-Textur (wie ellie-vans.com) */

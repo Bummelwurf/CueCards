@@ -1112,7 +1112,7 @@
   }
 
   function syncActiveDeckWorkspace(openCount, doneCount, todayMeta) {
-    document.documentElement.style.setProperty('--ui-deck-color', getUiDeckAccentColor());
+    applyUiDeckAccentVars();
     var selectedDeckForBar = (state.filterStatus !== 'archive' && state.filterStatus !== 'all' && state.activeDeckId && state.activeDeckId !== 'all' && state.activeDeckId !== 'unassigned')
       ? getDeckById(state.activeDeckId)
       : null;
@@ -6348,10 +6348,45 @@
     return (deck && deck.color) ? deck.color : '#CD1719';
   }
 
+  function computeKbAccentFilter(hexColor) {
+    var hex = String(hexColor || '').trim().replace(/^#/, '');
+    if (hex.length === 3) {
+      hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) return 'none';
+    var r = parseInt(hex.slice(0, 2), 16) / 255;
+    var g = parseInt(hex.slice(2, 4), 16) / 255;
+    var b = parseInt(hex.slice(4, 6), 16) / 255;
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var d = max - min;
+    var l = (max + min) / 2;
+    var s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    var sPct = s * 100;
+    if (sPct < 12) return 'grayscale(1)';
+    var h = 0;
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    var hueDelta = Math.round(((h - 359 + 540) % 360) - 180);
+    var satRatio = Math.max(0.45, Math.min(1.55, sPct / 80));
+    return 'hue-rotate(' + hueDelta + 'deg) saturate(' + satRatio.toFixed(2) + ')';
+  }
+
+  function applyUiDeckAccentVars() {
+    var c = getUiDeckAccentColor();
+    document.documentElement.style.setProperty('--ui-deck-color', c);
+    document.documentElement.style.setProperty('--kb-accent-filter', computeKbAccentFilter(c));
+  }
+
   function syncDeckAccentModeUi() {
     var isDeckAccent = state.cardColorMode !== 'skb';
     state.deckAccentUi = isDeckAccent;
-    document.documentElement.style.setProperty('--ui-deck-color', getUiDeckAccentColor());
+    applyUiDeckAccentVars();
     document.body.classList.toggle('is-deck-accent-ui', isDeckAccent);
     if (elDeckAccentModeBtn) {
       var titleAccent = 'Farben Theme';
@@ -7845,9 +7880,11 @@
         if (dir === 'prev' && (state.deckBarOffset || 0) > 0) {
           state.deckBarOffset -= 1;
           renderProjectDeckBar();
+          triggerDeckRackSway(-1, 1);
         } else if (dir === 'next' && (state.deckBarOffset || 0) < maxOff) {
           state.deckBarOffset = (state.deckBarOffset || 0) + 1;
           renderProjectDeckBar();
+          triggerDeckRackSway(1, 1);
         }
       });
     });
@@ -8022,6 +8059,56 @@
         }
       });
     });
+    applyDeckRackSwayToDom();
+  }
+
+  var deckRackSway = { angle: 0, vel: 0, raf: null, lastTs: 0 };
+
+  function applyDeckRackSwayToDom() {
+    if (!elProjectDeckList || !deckRackSway) return;
+    var cards = elProjectDeckList.querySelectorAll('.deckbox-card:not(.is-add-box)');
+    if (!cards.length) return;
+    var settled = Math.abs(deckRackSway.angle) < 0.04 && Math.abs(deckRackSway.vel) < 0.15;
+    cards.forEach(function (card, idx) {
+      if (settled) {
+        card.style.removeProperty('--deck-sway');
+        return;
+      }
+      var mult = 1 + (idx - 1.5) * 0.05;
+      var deg = Math.max(-6.5, Math.min(6.5, deckRackSway.angle * mult));
+      card.style.setProperty('--deck-sway', deg.toFixed(2) + 'deg');
+    });
+  }
+
+  function stepDeckRackSway(ts) {
+    deckRackSway.raf = null;
+    var prevTs = deckRackSway.lastTs || ts;
+    deckRackSway.lastTs = ts;
+    var dt = Math.min(0.032, Math.max(0.004, (ts - prevTs) / 1000));
+    var stiffness = 58;
+    var damping = 9.2;
+    var accel = -stiffness * deckRackSway.angle - damping * deckRackSway.vel;
+    deckRackSway.vel += accel * dt;
+    deckRackSway.angle += deckRackSway.vel * dt;
+    if (Math.abs(deckRackSway.angle) < 0.04 && Math.abs(deckRackSway.vel) < 0.15) {
+      deckRackSway.angle = 0;
+      deckRackSway.vel = 0;
+      deckRackSway.lastTs = 0;
+      applyDeckRackSwayToDom();
+      return;
+    }
+    applyDeckRackSwayToDom();
+    deckRackSway.raf = requestAnimationFrame(stepDeckRackSway);
+  }
+
+  function triggerDeckRackSway(dir, strength) {
+    if (!elProjectDeckList || !dir) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    deckRackSway.vel = Math.max(-55, Math.min(55, deckRackSway.vel + (-dir * 28 * (strength || 1))));
+    if (!deckRackSway.raf) {
+      deckRackSway.lastTs = performance.now();
+      deckRackSway.raf = requestAnimationFrame(stepDeckRackSway);
+    }
   }
 
   if (elDeckPrevBtn) {
@@ -8029,6 +8116,7 @@
       if ((state.deckBarOffset || 0) > 0) {
         state.deckBarOffset -= 1;
         renderProjectDeckBar();
+        triggerDeckRackSway(-1, 1);
       }
     });
   }
@@ -8038,6 +8126,7 @@
       if ((state.deckBarOffset || 0) < maxOff) {
         state.deckBarOffset = (state.deckBarOffset || 0) + 1;
         renderProjectDeckBar();
+        triggerDeckRackSway(1, 1);
       }
     });
   }
@@ -8047,6 +8136,7 @@
       if (!dot) return;
       var nextOff = parseInt(dot.getAttribute('data-deck-offset'), 10);
       if (!isNaN(nextOff)) {
+        var prevOff = state.deckBarOffset || 0;
         state.deckBarOffset = nextOff;
         if (isMobileDeckViewport() && elProjectDeckList) {
           elProjectDeckList.scrollTo({
@@ -8055,6 +8145,9 @@
           });
         } else {
           renderProjectDeckBar();
+        }
+        if (nextOff !== prevOff) {
+          triggerDeckRackSway(nextOff > prevOff ? 1 : -1, Math.min(1.5, Math.abs(nextOff - prevOff) * 0.65));
         }
       }
     });
@@ -8076,16 +8169,24 @@
       if (next !== state.deckBarOffset) {
         state.deckBarOffset = next;
         renderProjectDeckBar();
+        triggerDeckRackSway(step, 1.05);
       }
     }, { passive: false });
   }
   if (elProjectDeckList) {
     var mobileScrollRaf = null;
+    var lastMobileScrollLeft = elProjectDeckList.scrollLeft || 0;
     elProjectDeckList.addEventListener('scroll', function () {
       if (!isMobileDeckViewport() || mobileScrollRaf) return;
       mobileScrollRaf = requestAnimationFrame(function () {
         mobileScrollRaf = null;
         if (!elProjectDeckList || !isMobileDeckViewport()) return;
+        var curLeft = elProjectDeckList.scrollLeft || 0;
+        var dx = curLeft - lastMobileScrollLeft;
+        lastMobileScrollLeft = curLeft;
+        if (Math.abs(dx) > 1.5) {
+          triggerDeckRackSway(dx > 0 ? 1 : -1, Math.min(0.9, Math.abs(dx) / 28));
+        }
         var stepPx = getMobileDeckScrollStep();
         if (!stepPx || stepPx <= 0) return;
         var maxOff = Math.max(0, getActiveDecks().length - DECK_BAR_VISIBLE_COUNT_MOBILE);
