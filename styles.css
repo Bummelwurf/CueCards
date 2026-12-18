@@ -13810,7 +13810,8 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
 }
 
 /* UI v2 Keycap-Deckbox-Design */
-.deckbox-card:not(.is-add-box) .deckbox-tab {
+.deckbox-card:not(.is-add-box) .deckbox-tab,
+.deck-drag-ghost .deckbox-tab {
   width: 78%;
   height: 34px;
   border-radius: 14px 14px 0 0;
@@ -13826,7 +13827,8 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
   mask-image: radial-gradient(circle 6.5px at 50% 48%, transparent 6.2px, #000 6.6px);
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-body {
+.deckbox-card:not(.is-add-box) .deckbox-body,
+.deck-drag-ghost .deckbox-body {
   border: 3.5px solid #1d1d1b;
   border-bottom-width: 8px;
   border-radius: 14px;
@@ -13839,7 +13841,8 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
 }
 
 .deckbox-card:not(.is-add-box) .deckbox-body::after,
-.deck-live-preview .deckbox-body::after {
+.deck-live-preview .deckbox-body::after,
+.deck-drag-ghost .deckbox-body::after {
   content: "";
   position: absolute;
   top: 0;
@@ -13855,7 +13858,8 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
   mix-blend-mode: normal;
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-body::before {
+.deckbox-card:not(.is-add-box) .deckbox-body::before,
+.deck-drag-ghost .deckbox-body::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -13870,14 +13874,16 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
     var(--deck-color, #CD1719);
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-body:has(.deckbox-art-mask)::before {
+.deckbox-card:not(.is-add-box) .deckbox-body:has(.deckbox-art-mask)::before,
+.deck-drag-ghost .deckbox-body:has(.deckbox-art-mask)::before {
   background:
     radial-gradient(circle 16px at 50% 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 0, color-mix(in srgb, var(--deck-color, #CD1719) 48%, #000000) 15.5px, transparent 16px),
     linear-gradient(to right, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 4px, transparent 4px),
     linear-gradient(to left, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 0, color-mix(in srgb, var(--deck-color, #CD1719) 56%, rgba(255, 255, 255, 0.35)) 4px, transparent 4px);
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-art-mask {
+.deckbox-card:not(.is-add-box) .deckbox-art-mask,
+.deck-drag-ghost .deckbox-art-mask {
   inset: 0;
   z-index: 1;
   -webkit-mask-image: none;
@@ -13885,18 +13891,21 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
   clip-path: polygon(0 0, 100% 0, 100% 30%, 0 38%);
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-color-overlay {
+.deckbox-card:not(.is-add-box) .deckbox-color-overlay,
+.deck-drag-ghost .deckbox-color-overlay {
   inset: 0;
   z-index: 2;
   box-shadow: none;
   clip-path: polygon(0 0, 100% 0, 100% 30%, 0 38%);
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-default-logo {
+.deckbox-card:not(.is-add-box) .deckbox-default-logo,
+.deck-drag-ghost .deckbox-default-logo {
   display: none;
 }
 
-.deckbox-card:not(.is-add-box) .deckbox-count {
+.deckbox-card:not(.is-add-box) .deckbox-count,
+.deck-drag-ghost .deckbox-count {
   top: 9px;
   right: 9px;
   z-index: 6;
