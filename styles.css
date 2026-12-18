@@ -13917,6 +13917,61 @@ body:not(.is-card-category-gradient) .discard-pile-dock.is-drop-pulse .discard-p
   box-shadow: none;
 }
 
+/* Offene UI v2 Deckbox (Deckel, Einstecklasche & Seitenklappen mit 3.5px Kontur) */
+.deckbox-card:not(.is-add-box) .deckbox-lid {
+  top: 34px;
+  width: calc(100% - 14px);
+  height: 112px;
+  background: linear-gradient(180deg, #e5e7eb 0%, #dcdde1 100%);
+  border: 3.5px solid #1d1d1b;
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  box-shadow: none;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-lid-tuck {
+  bottom: calc(100% - 1px);
+  left: 4px;
+  right: 4px;
+  height: 24px;
+  background: linear-gradient(180deg, #eceef1 0%, #d4d6db 100%);
+  border: 3.5px solid #1d1d1b;
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-flap {
+  top: 12px;
+  width: 24px;
+  height: 36px;
+  background: linear-gradient(180deg, #e5e7eb 0%, #d8dadf 100%);
+  border: 3.5px solid #1d1d1b;
+  border-bottom: none;
+  clip-path: none;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-flap-left {
+  left: 3px;
+  border-radius: 7px 5px 0 0;
+}
+
+.deckbox-card:not(.is-add-box) .deckbox-flap-right {
+  right: 3px;
+  border-radius: 5px 7px 0 0;
+}
+
+.project-deck-list .deckbox-card:not(.is-add-box):not(.is-hover-locked):hover .deckbox-flap-left,
+.project-deck-list .deckbox-card.is-active .deckbox-flap-left,
+.project-deck-list .deckbox-card.is-drag-over .deckbox-flap-left {
+  transform: translate(-3px, -2px) rotate(-22deg);
+}
+
+.project-deck-list .deckbox-card:not(.is-add-box):not(.is-hover-locked):hover .deckbox-flap-right,
+.project-deck-list .deckbox-card.is-active .deckbox-flap-right,
+.project-deck-list .deckbox-card.is-drag-over .deckbox-flap-right {
+  transform: translate(3px, -2px) rotate(22deg);
+}
+
 /* Kleiderstangen-Pendelanimation beim Durchscrollen der Decks */
 .project-deck-list .deckbox-card:not(.is-add-box) {
   transform-origin: 50% 17px;
