@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var STORAGE_KEY = 'poketask_pocket_v3';
   var DECKS_STORAGE_KEY = 'poketask_decks_v1';
   var ACTIVE_DECK_KEY = 'poketask_active_deck_v1';
